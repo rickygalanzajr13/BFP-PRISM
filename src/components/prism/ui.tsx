@@ -26,10 +26,10 @@ export function Status({ value, tone, strong }: { value: string; tone?: Tone; st
 
 export function Panel({ title, action, children, className, bodyClass }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
   return (
-    <section className={cn("rounded-xl border border-border bg-card shadow-[0_2px_10px_rgb(15_35_70/0.04)]", className)}>
+    <section className={cn("rounded-sm border border-border bg-card", className)}>
       {title && (
-        <header className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+        <header className="flex items-center justify-between border-b border-border px-4 py-2.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
           {action}
         </header>
       )}
@@ -49,19 +49,19 @@ export function Field({ label, value, emphasis }: { label: string; value: ReactN
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
+        <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+        {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
       </div>
       {right}
     </div>
   );
 }
 
-export const inputCls = "h-9 rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/15";
-export const btnCls = "inline-flex h-9 items-center justify-center rounded-lg border border-input bg-card px-3 text-sm font-medium text-foreground hover:border-primary/40 hover:bg-muted";
-export const btnPrimaryCls = "inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:opacity-50";
+export const inputCls = "h-8 rounded-sm border border-input bg-card px-2.5 text-sm text-foreground outline-none focus:border-ring";
+export const btnCls = "inline-flex h-8 items-center justify-center rounded-sm border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-muted";
+export const btnPrimaryCls = "inline-flex h-9 items-center justify-center rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
 
 export function Select({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: string[]; label: string }) {
   return (
@@ -77,9 +77,9 @@ export function Table({ head, children, onSort, sort }: { head: { key: string; l
     <div className="overflow-x-auto">
       <table className="w-full min-w-[760px] text-sm">
         <thead>
-          <tr className="border-b border-border bg-muted/60 text-left">
+          <tr className="border-b border-border bg-muted text-left">
             {head.map((h) => (
-              <th key={h.key} className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <th key={h.key} className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {h.sortable && onSort ? (
                   <button className="uppercase hover:text-foreground" onClick={() => onSort(h.key)}>
                     {h.label}{sort?.key === h.key ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
@@ -89,7 +89,7 @@ export function Table({ head, children, onSort, sort }: { head: { key: string; l
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-b [&_tr]:border-border [&_tr:last-child]:border-0 [&_tr:hover]:bg-accent/50">{children}</tbody>
+        <tbody className="[&_td]:px-3 [&_td]:py-2 [&_tr]:border-b [&_tr]:border-border [&_tr:last-child]:border-0 [&_tr:hover]:bg-muted/60">{children}</tbody>
       </table>
     </div>
   );
