@@ -31,7 +31,7 @@ function Actions({ id, status, onConfirm }: { id: string; status: string; onConf
   if (status === "Responding") return (
     <div className="flex gap-2">
       <button className={btnPrimaryCls} onClick={() => onConfirm("false")}>Mark as False Alert</button>
-      <button className={btnPrimaryCls} onClick={() => onConfirm("resolved")}>Mark as Resolved</button>
+      <button className={btnPrimaryCls} onClick={() => onConfirm("resolved")}>Mark as Actual Incident</button>
     </div>
   );
   return null;
@@ -217,13 +217,13 @@ function IncidentDetail() {
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent className="rounded-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm === "false" ? "Mark as False Alert?" : "Resolve Incident?"}</AlertDialogTitle>
-            <AlertDialogDescription>{confirm === "false" ? "Confirm that this incident was determined to be a false alert." : "Confirm that this incident has been resolved."}</AlertDialogDescription>
+            <AlertDialogTitle>{confirm === "false" ? "Mark as False Alert?" : "Classify as Actual Incident?"}</AlertDialogTitle>
+            <AlertDialogDescription>{confirm === "false" ? "Confirm that this incident was determined to be a false alert." : "Confirm the incident classification and resolve the response workflow."}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => markResolved(i.id, confirm === "false" ? "False Alert" : "Resolved")}>
-              {confirm === "false" ? "Mark as False Alert" : "Mark as Resolved"}</AlertDialogAction>
+            <AlertDialogAction onClick={() => markResolved(i.id, confirm === "false" ? "False Alert" : "Actual Incident")}>
+              {confirm === "false" ? "Mark as False Alert" : "Mark as Actual Incident"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

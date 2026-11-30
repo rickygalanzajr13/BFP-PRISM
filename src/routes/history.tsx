@@ -32,7 +32,7 @@ function History() {
           <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Visible Flame", "Smoke", "Combustible Gas", "High Temperature"]} />
           <Select label="Risk" value={risk} onChange={setRisk} options={["Critical", "Warning"]} />
           <Select label="Response Status" value={status} onChange={setStatus} options={["Resolved"]} />
-          <Select label="Outcome" value={outcome} onChange={setOutcome} options={["Resolved", "False Alert"]} />
+          <Select label="Outcome" value={outcome} onChange={setOutcome} options={["Actual Incident", "False Alert"]} />
         </div>
         <Table head={["Date/Time", "Incident ID", "Address", "Hazard", "Risk Level", "Alert Status", "Response Status", "Response Time", "Incident Outcome"].map((l) => ({ key: l, label: l }))}>
           {pg.pageRows.map((i) => (

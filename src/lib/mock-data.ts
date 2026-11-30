@@ -102,7 +102,7 @@ const active: Incident[] = [
 
 // Historical (closed) incidents
 const hazards: HazardType[] = ["Fire / Visible Flame", "Smoke", "Combustible Gas", "High Temperature"];
-const outcomes: Outcome[] = ["Resolved", "Resolved", "False Alert", "Resolved", "False Alert", "Resolved"];
+const outcomes: Outcome[] = ["Actual Incident", "Actual Incident", "False Alert", "Actual Incident", "False Alert", "Actual Incident"];
 const history: Incident[] = Array.from({ length: 24 }, (_, i) => {
   const n = 24 - i;
   const day = `2026-09-${String(28 - Math.floor(i * 1.1)).padStart(2, "0")}`;

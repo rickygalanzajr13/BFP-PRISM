@@ -36,7 +36,7 @@ function Analytics() {
     .sort().slice(-7).map(([d, a]) => [d.slice(5), a.reduce((x, y) => x + y, 0) / a.length] as [string, number]);
 
   const stats = [["Total Incidents", String(all.length)], ["Active Incidents", String(all.filter((i) => i.responseStatus !== "Resolved").length)],
-    ["Resolved Incidents", String(all.filter((i) => i.outcome === "Resolved").length)], ["False Alerts", String(all.filter((i) => i.outcome === "False Alert").length)],
+    ["Resolved Incidents", String(all.filter((i) => i.outcome === "Actual Incident").length)], ["False Alerts", String(all.filter((i) => i.outcome === "False Alert").length)],
     ["Avg. Response Time", fmtDuration(avgAck)], ["Avg. Received-to-Resolved", fmtDuration(avgUpd)]];
 
   return (
@@ -54,7 +54,7 @@ function Analytics() {
         <Panel title="Incidents by Hazard Type"><Bars data={count((i) => i.hazardType)} /></Panel>
         <Panel title="Incidents by Risk Level"><Bars data={count((i) => i.riskLevel)} colorOf={(k) => (k === "Critical" ? "bg-critical" : "bg-warning")} /></Panel>
         <Panel title="Avg. Acknowledgment Time — Last 7 Days With Incidents"><Bars data={byDay} /></Panel>
-        <Panel title="Incident Outcome — Resolved vs False Alerts"><Bars data={count((i) => i.outcome)} colorOf={(k) => (k === "Resolved" ? "bg-normal" : k === "Pending" ? "bg-warning" : "bg-offline")} /></Panel>
+        <Panel title="Incident Outcome — Actual vs False Alerts"><Bars data={count((i) => i.outcome)} colorOf={(k) => (k === "Actual Incident" ? "bg-normal" : k === "Pending" ? "bg-warning" : "bg-offline")} /></Panel>
       </div>
       <DemoNote />
     </div>

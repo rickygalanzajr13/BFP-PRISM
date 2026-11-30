@@ -5,7 +5,7 @@ export type HazardType = "Fire / Visible Flame" | "Smoke" | "Combustible Gas" | 
 export type AlertStatus = "Not Acknowledged" | "Acknowledged";
 export type SmsNotificationStatus = "Not Recorded" | "Sent" | "Failed";
 export type ResponseStatus = "Detected" | "Received" | "Responding" | "Resolved";
-export type Outcome = "Pending" | "Resolved" | "False Alert";
+export type Outcome = "Pending" | "Actual Incident" | "False Alert";
 export type DeviceStatus = "Online" | "Offline";
 export type SensorStatus = "Normal" | "Warning" | "Critical" | "Offline";
 

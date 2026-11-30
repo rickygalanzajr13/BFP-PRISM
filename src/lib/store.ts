@@ -64,7 +64,7 @@ export const markResponding = (id: string) => {
   patch(id, () => ({ responseStatus: "Responding", respondingAt: now }));
   recordIncidentEvent(event(`${id}-responding-${now}`, id, "Response Status Changed", now, "Response status changed to Responding."));
 };
-export const markResolved = (id: string, outcome: "Resolved" | "False Alert") => {
+export const markResolved = (id: string, outcome: "Actual Incident" | "False Alert") => {
   const now = new Date().toISOString();
   patch(id, () => ({ responseStatus: "Resolved", resolvedAt: now, outcome }));
   recordIncidentEvent(event(`${id}-resolved-${now}`, id, "Response Status Changed", now, "Response status changed to Resolved."));
