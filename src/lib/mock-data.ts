@@ -89,34 +89,34 @@ function incident(p: Partial<Incident> & Pick<Incident, "id" | "householdId" | "
     deviceId: h.deviceId, latitude: h.latitude, longitude: h.longitude,
     temperature: 31, smokeLevel: "Normal", gasLevel: "Normal", flameDetected: false,
     alertStatus: "Not Acknowledged", responseStatus: "Detected",
-    receivedAt: null, respondingAt: null, resolvedAt: null, responseTime: null, outcome: "Pending",
+    receivedAt: null, respondingAt: null, resolvedAt: null, responseTime: null, outcome: "Pending", smsNotificationStatus: "Not Recorded",
     ...p,
   };
 }
 
 const active: Incident[] = [
-  incident({ id: "PRISM-0027", householdId: "HH-004", hazardType: "Fire / Smoke", riskLevel: "Critical", detectedAt: T(10, 42), temperature: 68.4, smokeLevel: "High", flameDetected: true }),
-  incident({ id: "PRISM-0026", householdId: "HH-002", hazardType: "Gas Leak", riskLevel: "Warning", detectedAt: T(10, 35), temperature: 30.2, gasLevel: "High", alertStatus: "Acknowledged", responseStatus: "Received", receivedAt: T(10, 37), responseTime: 118 }),
+  incident({ id: "PRISM-0027", householdId: "HH-004", hazardType: "Fire / Visible Flame", riskLevel: "Critical", detectedAt: T(10, 42), temperature: 68.4, smokeLevel: "High", flameDetected: true }),
+  incident({ id: "PRISM-0026", householdId: "HH-002", hazardType: "Combustible Gas", riskLevel: "Warning", detectedAt: T(10, 35), temperature: 30.2, gasLevel: "High", alertStatus: "Acknowledged", responseStatus: "Received", receivedAt: T(10, 37), responseTime: 118 }),
   incident({ id: "PRISM-0025", householdId: "HH-007", hazardType: "Smoke", riskLevel: "Warning", detectedAt: T(10, 21), temperature: 36.8, smokeLevel: "Elevated", alertStatus: "Acknowledged", responseStatus: "Responding", receivedAt: T(10, 22), respondingAt: T(10, 24), responseTime: 74 }),
 ];
 
 // Historical (closed) incidents
-const hazards: HazardType[] = ["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"];
+const hazards: HazardType[] = ["Fire / Visible Flame", "Smoke", "Combustible Gas", "High Temperature"];
 const outcomes: Outcome[] = ["Resolved", "Resolved", "False Alert", "Resolved", "False Alert", "Resolved"];
 const history: Incident[] = Array.from({ length: 24 }, (_, i) => {
   const n = 24 - i;
   const day = `2026-09-${String(28 - Math.floor(i * 1.1)).padStart(2, "0")}`;
   const hour = 6 + ((i * 5) % 15), min = (i * 13) % 60;
   const hazard = hazards[i % 4]!;
-  const risk: RiskLevel = hazard === "Fire / Smoke" ? "Critical" : i % 3 === 0 ? "Critical" : "Warning";
+  const risk: RiskLevel = hazard === "Fire / Visible Flame" ? "Critical" : i % 3 === 0 ? "Critical" : "Warning";
   const rt = 55 + ((i * 37) % 160);
   const ack = new Date(new Date(T(hour, min, day)).getTime() + rt * 1000).toISOString();
   const res = new Date(new Date(T(hour, min, day)).getTime() + (rt + 600 + i * 45) * 1000).toISOString();
   return incident({
     id: `PRISM-${String(n).padStart(4, "0")}`, householdId: households[(i * 3) % 10]!.id, hazardType: hazard, riskLevel: risk,
-    detectedAt: T(hour, min, day), temperature: hazard === "Fire / Smoke" ? 58 + (i % 9) : 33 + (i % 6),
-    smokeLevel: hazard === "Fire / Smoke" || hazard === "Smoke" ? "High" : "Normal",
-    gasLevel: hazard === "Gas Leak" ? "High" : "Normal", flameDetected: hazard === "Fire / Smoke" && i % 2 === 0,
+    detectedAt: T(hour, min, day), temperature: hazard === "Fire / Visible Flame" ? 58 + (i % 9) : 33 + (i % 6),
+    smokeLevel: hazard === "Fire / Visible Flame" || hazard === "Smoke" ? "High" : "Normal",
+    gasLevel: hazard === "Combustible Gas" ? "High" : "Normal", flameDetected: hazard === "Fire / Visible Flame" && i % 2 === 0,
     alertStatus: "Acknowledged", responseStatus: "Resolved", receivedAt: ack, respondingAt: new Date(new Date(ack).getTime() + 90000).toISOString(), resolvedAt: res, responseTime: rt,
     outcome: outcomes[i % outcomes.length]!,
   });

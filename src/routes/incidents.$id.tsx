@@ -1,7 +1,7 @@
 // src/routes/incidents.$id.tsx  (full file)
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useIncidents, useHousehold, getPrimaryContact, accessibilitySummary, markReceived, markResponding, markResolved, useHydrants, nearestHydrants, hydrantTone, usePowerEvents } from "@/lib/store";
+import { useIncidents, useHousehold, getPrimaryContact, accessibilitySummary, markReceived, markResponding, markResolved, useHydrants, nearestHydrants, hydrantTone, usePowerEvents, useIncidentEvents } from "@/lib/store";
 import { powerContextForIncident, batteryConditionLabel, fmtVoltage } from "@/lib/power";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { fmtDate, fmtTime, fmtDuration } from "@/lib/format";
@@ -44,6 +44,7 @@ function IncidentDetail() {
   const h = useHousehold(i?.householdId ?? "");
   const hydrants = useHydrants();
   const powerEvents = usePowerEvents();
+  const incidentEvents = useIncidentEvents(id);
   if (!i || !h) return <div className="py-16 text-center text-sm">Incident {id} not found. <Link to="/incidents" className="underline">Back to Active Incidents</Link></div>;
   const primary = getPrimaryContact(h);
   const access = accessibilitySummary(h);
@@ -90,6 +91,7 @@ function IncidentDetail() {
             <Field label="Hazard Type" value={i.hazardType} />
             <Field label="Risk Level" value={<Status value={i.riskLevel} strong />} />
             <Field label="Alert Status" value={<Status value={i.alertStatus} />} />
+            <Field label="SMS Notification" value={i.smsNotificationStatus} />
             <Field label="Response Status" value={i.responseStatus} />
             <Field label="Incident Outcome" value={<Status value={i.outcome} />} />
           </dl>
@@ -165,6 +167,16 @@ function IncidentDetail() {
             </ul>
           </div>
         </div>
+      </Panel>
+
+      <Panel title="Incident Event Log" bodyClass="divide-y divide-border">
+        {incidentEvents.slice().sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()).map((e) => (
+          <div key={e.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-3 text-sm">
+            <span className="w-36 shrink-0 text-xs text-muted-foreground">{fmtDate(e.timestamp)} · {fmtTime(e.timestamp)}</span>
+            <span className="font-semibold text-foreground">{e.type}</span>
+            <span className="text-muted-foreground">{e.description}</span>
+          </div>
+        ))}
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">

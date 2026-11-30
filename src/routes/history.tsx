@@ -29,7 +29,7 @@ function History() {
         <div className="flex flex-wrap gap-2 border-b border-border p-3">
           <input className={inputCls + " w-full md:w-72"} placeholder="Search incident ID, address, homeowner" value={q} onChange={(e) => setQ(e.target.value)} />
           <input type="date" aria-label="Date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
-          <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"]} />
+          <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Visible Flame", "Smoke", "Combustible Gas", "High Temperature"]} />
           <Select label="Risk" value={risk} onChange={setRisk} options={["Critical", "Warning"]} />
           <Select label="Response Status" value={status} onChange={setStatus} options={["Resolved"]} />
           <Select label="Outcome" value={outcome} onChange={setOutcome} options={["Resolved", "False Alert"]} />

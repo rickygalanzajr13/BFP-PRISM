@@ -1,9 +1,9 @@
 import { isInScope } from "./geo-scope";
 // Client-side mock store. Swap the mutation bodies for API calls
 // (e.g. PATCH /api/incidents/:id) once the Node/SQLite backend exists.
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { initialIncidents, households as initialHouseholds, devices } from "./mock-data";
-import { ACCESSIBILITY_TAGS, type AccessibilityTag, type Household, type Incident, type RegisteredContact } from "./types";
+import { ACCESSIBILITY_TAGS, type AccessibilityTag, type Household, type Incident, type IncidentEvent, type IncidentEventType, type RegisteredContact } from "./types";
 
 let incidents: Incident[] = initialIncidents;
 const listeners = new Set<() => void>();
@@ -19,14 +19,57 @@ const patch = (id: string, f: (i: Incident) => Partial<Incident>) => {
   emit();
 };
 
+function event(id: string, incidentId: string, type: IncidentEventType, timestamp: string, description: string): IncidentEvent {
+  return { id, incidentId, type, timestamp, description };
+}
+
+function eventsForIncident(i: Incident): IncidentEvent[] {
+  const rows: IncidentEvent[] = [
+    event(`${i.id}-detected`, i.id, "Hazard Detected", i.detectedAt, `${i.hazardType} detected by ${i.deviceId}.`),
+    event(`${i.id}-created`, i.id, "Incident Created", i.detectedAt, "Incident record created from the sensor alert."),
+    event(`${i.id}-sms`, i.id, "SMS Notification", i.detectedAt, `SMS notification status: ${i.smsNotificationStatus}.`),
+  ];
+  if (i.receivedAt) rows.push(event(`${i.id}-acknowledged`, i.id, "Alert Acknowledged", i.receivedAt, "Alert acknowledged by BFP personnel."));
+  if (i.receivedAt) rows.push(event(`${i.id}-received`, i.id, "Response Status Changed", i.receivedAt, "Response status changed to Received."));
+  if (i.respondingAt) rows.push(event(`${i.id}-responding`, i.id, "Response Status Changed", i.respondingAt, "Response status changed to Responding."));
+  if (i.resolvedAt) {
+    rows.push(event(`${i.id}-resolved`, i.id, "Response Status Changed", i.resolvedAt, "Response status changed to Resolved."));
+    rows.push(event(`${i.id}-${i.outcome === "False Alert" ? "false-alert" : "resolved"}`, i.id, i.outcome === "False Alert" ? "False Alert Classified" : "Incident Resolved", i.resolvedAt, i.outcome === "False Alert" ? "Incident classified as a false alert." : "Incident marked as resolved."));
+  }
+  return rows;
+}
+
+const initialIncidentEvents: IncidentEvent[] = initialIncidents.flatMap(eventsForIncident);
+let incidentEvents: IncidentEvent[] = initialIncidentEvents;
+const incidentEventListeners = new Set<() => void>();
+const incidentEventSubscribe = (l: () => void) => (incidentEventListeners.add(l), () => incidentEventListeners.delete(l));
+export function useIncidentEvents(incidentId?: string) {
+  const all = useSyncExternalStore(incidentEventSubscribe, () => incidentEvents, () => initialIncidentEvents);
+  return useMemo(() => incidentId ? all.filter((e) => e.incidentId === incidentId) : all, [all, incidentId]);
+}
+function recordIncidentEvent(e: IncidentEvent) {
+  incidentEvents = [...incidentEvents, e];
+  incidentEventListeners.forEach((l) => l());
+}
+
 export function markReceived(id: string) {
   const now = new Date().toISOString();
   patch(id, (i) => ({ responseStatus: "Received", alertStatus: "Acknowledged", receivedAt: now,
     responseTime: Math.max(0, Math.round((Date.now() - new Date(i.detectedAt).getTime()) / 1000)) }));
+  recordIncidentEvent(event(`${id}-ack-${now}`, id, "Alert Acknowledged", now, "Alert acknowledged by BFP personnel."));
+  recordIncidentEvent(event(`${id}-received-${now}`, id, "Response Status Changed", now, "Response status changed to Received."));
 }
-export const markResponding = (id: string) => patch(id, () => ({ responseStatus: "Responding", respondingAt: new Date().toISOString() }));
-export const markResolved = (id: string, outcome: "Resolved" | "False Alert") =>
-  patch(id, () => ({ responseStatus: "Resolved", resolvedAt: new Date().toISOString(), outcome }));
+export const markResponding = (id: string) => {
+  const now = new Date().toISOString();
+  patch(id, () => ({ responseStatus: "Responding", respondingAt: now }));
+  recordIncidentEvent(event(`${id}-responding-${now}`, id, "Response Status Changed", now, "Response status changed to Responding."));
+};
+export const markResolved = (id: string, outcome: "Resolved" | "False Alert") => {
+  const now = new Date().toISOString();
+  patch(id, () => ({ responseStatus: "Resolved", resolvedAt: now, outcome }));
+  recordIncidentEvent(event(`${id}-resolved-${now}`, id, "Response Status Changed", now, "Response status changed to Resolved."));
+  recordIncidentEvent(event(`${id}-${outcome.toLowerCase().replace(" ", "-")}-${now}`, id, outcome === "False Alert" ? "False Alert Classified" : "Incident Resolved", now, outcome === "False Alert" ? "Incident classified as a false alert." : "Incident marked as resolved."));
+};
 
 // --- Households (swap for /api/households/:id/contacts later) ---
 let hhState: Household[] = initialHouseholds;

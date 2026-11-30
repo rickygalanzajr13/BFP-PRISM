@@ -1,8 +1,9 @@
 // Data structures mirror the planned SQLite schema (one interface per table).
 
 export type RiskLevel = "Critical" | "Warning" | "Normal";
-export type HazardType = "Fire / Smoke" | "Gas Leak" | "Smoke" | "High Temperature";
+export type HazardType = "Fire / Visible Flame" | "Smoke" | "Combustible Gas" | "High Temperature";
 export type AlertStatus = "Not Acknowledged" | "Acknowledged";
+export type SmsNotificationStatus = "Not Recorded" | "Sent" | "Failed";
 export type ResponseStatus = "Detected" | "Received" | "Responding" | "Resolved";
 export type Outcome = "Pending" | "Resolved" | "False Alert";
 export type DeviceStatus = "Online" | "Offline";
@@ -98,6 +99,7 @@ export interface Incident {
   longitude: number;
   detectedAt: string;
   alertStatus: AlertStatus;
+  smsNotificationStatus: SmsNotificationStatus;
   responseStatus: ResponseStatus;
   receivedAt: string | null;
   respondingAt: string | null;
@@ -107,6 +109,16 @@ export interface Incident {
 }
 
 export const RESPONSE_STEPS: ResponseStatus[] = ["Detected", "Received", "Responding", "Resolved"];
+
+export type IncidentEventType = "Hazard Detected" | "Incident Created" | "SMS Notification" | "Alert Acknowledged" | "Response Status Changed" | "Incident Resolved" | "False Alert Classified";
+
+export interface IncidentEvent {
+  id: string;
+  incidentId: string;
+  type: IncidentEventType;
+  timestamp: string;
+  description: string;
+}
 
 export type HydrantOperationalStatus = "Operational" | "Non-Operational" | "Unknown";
 export type CoordinateStatus = "Verified" | "Verification Required";

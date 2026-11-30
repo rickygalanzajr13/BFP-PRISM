@@ -19,31 +19,31 @@ function Dashboard() {
   const [sel, setSel] = useState<string | null>(null);
   const nav = useNavigate();
   const stats = [
-    { label: "Critical", value: active.filter((i) => i.riskLevel === "Critical").length, tone: "text-critical" },
-    { label: "Warning", value: active.filter((i) => i.riskLevel === "Warning").length, tone: "text-warning-foreground" },
-    { label: "Active Incidents", value: active.length, tone: "text-foreground" },
-    { label: "Offline Devices", value: devices.filter((d) => d.status === "Offline").length, tone: "text-muted-foreground" },
+    { label: "Critical", value: active.filter((i) => i.riskLevel === "Critical").length, tone: "text-critical", surface: "bg-critical-soft" },
+    { label: "Warning", value: active.filter((i) => i.riskLevel === "Warning").length, tone: "text-warning-foreground", surface: "bg-warning/10" },
+    { label: "Active Incidents", value: active.length, tone: "text-primary", surface: "bg-card" },
+    { label: "Offline Devices", value: devices.filter((d) => d.status === "Offline").length, tone: "text-offline", surface: "bg-card" },
   ];
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card shadow-[0_2px_10px_rgb(15_35_70/0.04)] lg:grid-cols-4">
         {stats.map((s, i) => (
-          <div key={s.label} className={cn("px-5 py-4", i > 0 && "border-l border-border", i === 2 && "max-lg:border-l-0 max-lg:border-t", i === 3 && "max-lg:border-t")}>
+          <div key={s.label} className={cn("px-5 py-4", s.surface, i > 0 && "border-l border-border", i === 2 && "max-lg:border-l-0 max-lg:border-t", i === 3 && "max-lg:border-t")}>
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</div>
             <div className={cn("mt-1 text-2xl font-semibold", s.tone)}>{s.value}</div>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_360px]">
         <Panel title="Live Incident Map" action={<span className="text-xs text-muted-foreground">{fmtDate(new Date("2026-09-29T10:45:00+08:00").toISOString())}</span>}>
-          <IncidentMap className="h-[420px]" selected={sel} onSelect={setSel}
+          <IncidentMap className="h-[480px]" selected={sel} onSelect={setSel}
             markers={active.map((i) => ({ id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident", label: i.id }))}
             renderPopup={(id) => <IncidentPopup i={active.find((i) => i.id === id)!} />} />
         </Panel>
 
-        <Panel title="Active Incident Summary" bodyClass="divide-y divide-border">
+        <Panel title="Priority Active Incidents" bodyClass="divide-y divide-border">
           {active.length === 0 && <p className="p-4 text-sm text-muted-foreground">No active incidents.</p>}
           {active.map((i) => { const h = getHousehold(i.householdId)!; return (
             <Link key={i.id} to="/incidents/$id" params={{ id: i.id }}

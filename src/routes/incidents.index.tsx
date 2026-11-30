@@ -51,7 +51,7 @@ function ActiveIncidents() {
         <div className="flex flex-wrap gap-2 border-b border-border p-3">
           <input className={inputCls + " w-full md:w-80"} placeholder="Search by address, homeowner, or incident ID" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select label="Risk Level" value={risk} onChange={setRisk} options={["Critical", "Warning"]} />
-          <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"]} />
+          <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Visible Flame", "Smoke", "Combustible Gas", "High Temperature"]} />
           <Select label="Status" value={status} onChange={setStatus} options={["Detected", "Received", "Responding"]} />
           <input type="date" aria-label="Date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
