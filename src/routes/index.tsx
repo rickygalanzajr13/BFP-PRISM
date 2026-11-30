@@ -27,9 +27,9 @@ function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 border border-border bg-card lg:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card shadow-[0_2px_10px_rgb(15_35_70/0.04)] lg:grid-cols-4">
         {stats.map((s, i) => (
-          <div key={s.label} className={cn("px-4 py-3", i > 0 && "border-l border-border", i === 2 && "max-lg:border-l-0 max-lg:border-t", i === 3 && "max-lg:border-t")}>
+          <div key={s.label} className={cn("px-5 py-4", i > 0 && "border-l border-border", i === 2 && "max-lg:border-l-0 max-lg:border-t", i === 3 && "max-lg:border-t")}>
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</div>
             <div className={cn("mt-1 text-2xl font-semibold", s.tone)}>{s.value}</div>
           </div>
