@@ -9,7 +9,7 @@ import { Panel, btnCls, btnPrimaryCls, inputCls } from "./ui";
 import { cn } from "@/lib/utils";
 
 export function TagChip({ tag }: { tag: string }) {
-  return <span className="inline-flex items-center rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">{tag}</span>;
+  return <span className="inline-flex items-center rounded-full border border-border bg-muted/70 px-2.5 py-0.5 text-xs font-medium text-foreground">{tag}</span>;
 }
 
 const schema = z.object({
@@ -35,7 +35,7 @@ function ContactDialog({ householdId, initial, hasOtherPrimary, onClose }: { hou
   const label = "mb-1 block text-xs font-medium text-muted-foreground";
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-sm sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-xl sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{initial.name ? "Edit Contact" : "Add Contact"}</DialogTitle>
           <DialogDescription>Registered contacts can receive household emergency SMS and support pre-arrival information.</DialogDescription>
@@ -61,7 +61,7 @@ function ContactDialog({ householdId, initial, hasOtherPrimary, onClose }: { hou
               {ACCESSIBILITY_TAGS.map((t) => {
                 const on = c.accessibilityTags.includes(t);
                 return <button key={t} type="button" aria-pressed={on} onClick={() => toggleTag(t)}
-                  className={cn("rounded-sm border px-2 py-1 text-xs font-medium", on ? "border-foreground bg-foreground text-background" : "border-input bg-card text-foreground hover:bg-muted")}>{t}</button>;
+                  className={cn("rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground hover:bg-muted")}>{t}</button>;
               })}
             </div>
           </fieldset>
@@ -82,39 +82,39 @@ export function RegisteredContactsPanel({ household }: { household: Household })
   const sms = list.filter((c) => c.smsEnabled).length;
   return (
     <Panel title={`Registered Contacts (${list.length})`} action={<button className={btnCls} onClick={() => setEditing(empty())}>Add Contact</button>}>
-      <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground">{sms} SMS recipient{sms === 1 ? "" : "s"} · Accessibility information is optional and visible to authorized BFP personnel only.</p>
-      {list.length === 0 && <p className="p-4 text-sm text-muted-foreground">No registered contacts.</p>}
-      <ul className="grid gap-3 p-4 md:grid-cols-2">
+      <p className="border-b border-border bg-muted/25 px-5 py-2.5 text-xs text-muted-foreground">{sms} SMS recipient{sms === 1 ? "" : "s"} · Accessibility information is optional and visible to authorized BFP personnel only.</p>
+      {list.length === 0 && <p className="p-5 text-sm text-muted-foreground">No registered contacts.</p>}
+      <ul className="grid gap-3.5 p-5 md:grid-cols-2">
         {list.map((c) => (
-          <li key={c.contactId} className="min-w-0 rounded-sm border border-border p-3">
+          <li key={c.contactId} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 break-words font-semibold">{c.name}{c.isPrimaryContact && <span className="ml-2 align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground">Primary</span>}</div>
+              <div className="min-w-0 break-words font-semibold text-foreground">{c.name}{c.isPrimaryContact && <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-primary">Primary</span>}</div>
               <div className="flex gap-1.5">
-                <button className={btnCls + " h-7 px-2 text-xs"} onClick={() => setEditing(c)}>Edit</button>
-                <button className={btnCls + " h-7 px-2 text-xs"} onClick={() => setRemoving(c)}>Remove</button>
+                <button className={btnCls + " h-7 px-2.5 text-xs"} onClick={() => setEditing(c)}>Edit</button>
+                <button className={btnCls + " h-7 px-2.5 text-xs"} onClick={() => setRemoving(c)}>Remove</button>
               </div>
             </div>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+            <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-muted-foreground">Relationship</dt><dd className="break-words">{c.relationshipToHousehold || "—"}</dd>
               <dt className="text-muted-foreground">Contact</dt><dd className="break-words">{c.contactNumber || "—"}</dd>
               <dt className="text-muted-foreground">SMS Enabled</dt><dd>{c.smsEnabled ? "Yes" : "No"}</dd>
               <dt className="text-muted-foreground">Primary Contact</dt><dd>{c.isPrimaryContact ? "Yes" : "No"}</dd>
             </dl>
-            <div className="mt-2 flex flex-wrap gap-1">{c.accessibilityTags.length ? c.accessibilityTags.map((t) => <TagChip key={t} tag={t} />) : <span className="text-xs text-muted-foreground">No accessibility tags</span>}</div>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">{c.accessibilityTags.length ? c.accessibilityTags.map((t) => <TagChip key={t} tag={t} />) : <span className="text-xs text-muted-foreground">No accessibility tags</span>}</div>
           </li>
         ))}
       </ul>
       {editing && <ContactDialog householdId={household.id} initial={editing} onClose={() => setEditing(null)}
         hasOtherPrimary={list.some((c) => c.isPrimaryContact && c.contactId !== editing.contactId)} />}
       <AlertDialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>
-        <AlertDialogContent className="rounded-sm">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove contact?</AlertDialogTitle>
             <AlertDialogDescription>{removing?.name} will no longer receive household emergency SMS.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => removing && removeContact(household.id, removing.contactId)}>Remove</AlertDialogAction>
+            <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="rounded-lg" onClick={() => removing && removeContact(household.id, removing.contactId)}>Remove</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

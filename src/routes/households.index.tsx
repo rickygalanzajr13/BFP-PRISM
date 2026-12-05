@@ -20,17 +20,17 @@ function Registry() {
     <div>
       <PageHeader title="Household Registry" sub={`${households.length} registered households`} />
       <Panel>
-        <div className="flex flex-wrap gap-2 border-b border-border p-3">
-          <input className={inputCls + " w-72"} placeholder="Search homeowner, address, ID" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
+          <input className={inputCls + " w-full sm:w-72"} placeholder="Search homeowner, address, ID" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select label="Barangay" value={brgy} onChange={setBrgy} options={[...new Set(households.map((h) => h.barangay))]} />
         </div>
         <Table head={["Household ID", "Homeowner", "Address", "Barangay", "Assigned Device", "Device Status", "Contacts", ""].map((l) => ({ key: l || "a", label: l }))}>
           {pg.pageRows.map((h) => (
             <tr key={h.id} className="cursor-pointer" onClick={() => nav({ to: "/households/$id", params: { id: h.id } })}>
-              <td className="font-medium">{h.id}</td><td>{h.homeownerName}</td><td>{h.address}</td>
-              <td>{h.barangay}{!isInScope(h.latitude, h.longitude) && <div className="mt-1"><Status value="Outside project scope — review" tone="warning" /></div>}</td><td>{h.deviceId}</td><td><Status value={getDevice(h.deviceId)!.status} /></td>
+              <td className="whitespace-nowrap font-semibold text-foreground">{h.id}</td><td className="font-medium text-foreground">{h.homeownerName}</td><td>{h.address}</td>
+              <td>{h.barangay}{!isInScope(h.latitude, h.longitude) && <div className="mt-1"><Status value="Outside project scope — review" tone="warning" /></div>}</td><td className="whitespace-nowrap">{h.deviceId}</td><td><Status value={getDevice(h.deviceId)!.status} /></td>
               <td className="whitespace-nowrap text-muted-foreground">{h.registeredContacts.length} Registered Contact{h.registeredContacts.length === 1 ? "" : "s"}</td>
-              <td><Link to="/households/$id" params={{ id: h.id }} className="font-medium underline">Open</Link></td>
+              <td><Link to="/households/$id" params={{ id: h.id }} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>Open</Link></td>
             </tr>
           ))}
         </Table>

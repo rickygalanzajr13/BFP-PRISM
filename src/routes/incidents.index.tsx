@@ -38,9 +38,9 @@ function ActiveIncidents() {
   const onSort = (key: string) => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }));
 
   return (
-    <div>
+    <div className="space-y-5">
       <PageHeader title="Active Incidents" sub={`${rows.length} incident(s) shown · select a row to locate it on the map`} />
-      <div ref={mapRef} className="mb-4">
+      <div ref={mapRef}>
         <Panel title="Incident Locations">
           <IncidentMap className="h-[340px]" selected={sel} onSelect={setSel}
             markers={rows.map((i) => ({ id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident" as const, label: i.id }))}
@@ -48,8 +48,8 @@ function ActiveIncidents() {
         </Panel>
       </div>
       <Panel>
-        <div className="flex flex-wrap gap-2 border-b border-border p-3">
-          <input className={inputCls + " w-full md:w-80"} placeholder="Search by address, homeowner, or incident ID" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
+          <input className={inputCls + " w-full md:w-96"} placeholder="Search by address, homeowner, or incident ID" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select label="Risk Level" value={risk} onChange={setRisk} options={["Critical", "Warning"]} />
           <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"]} />
           <Select label="Status" value={status} onChange={setStatus} options={["Detected", "Received", "Responding"]} />
@@ -60,13 +60,13 @@ function ActiveIncidents() {
           { key: "owner", label: "Homeowner / Involved" }, { key: "hazard", label: "Hazard Type", sortable: true }, { key: "status", label: "Status", sortable: true },
           { key: "detected", label: "Detected", sortable: true }, { key: "alert", label: "Alert Status" }, { key: "a", label: "Action" }]}>
           {rows.map((i) => { const h = getHousehold(i.householdId)!; return (
-            <tr key={i.id} className={"cursor-pointer " + (sel === i.id ? "bg-muted" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}>
-              <td><Status value={i.riskLevel} strong /></td><td className="font-medium">{i.id}</td>
+            <tr key={i.id} className={"cursor-pointer " + (sel === i.id ? "bg-accent/50" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}>
+              <td><Status value={i.riskLevel} strong /></td><td className="whitespace-nowrap font-semibold text-foreground">{i.id}</td>
               <td>{h.address}, {h.barangay}</td><td>{h.homeownerName}</td><td>{i.hazardType}</td><td>{i.responseStatus}</td>
-              <td>{fmtTime(i.detectedAt)}</td><td><Status value={i.alertStatus} /></td>
-              <td><Link to="/incidents/$id" params={{ id: i.id }} className="font-medium underline" onClick={(e) => e.stopPropagation()}>View</Link></td>
+              <td className="text-muted-foreground">{fmtTime(i.detectedAt)}</td><td><Status value={i.alertStatus} /></td>
+              <td><Link to="/incidents/$id" params={{ id: i.id }} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>View</Link></td>
             </tr>); })}
-          {rows.length === 0 && <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">No incidents match the filters.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-muted-foreground">No incidents match the filters.</td></tr>}
         </Table>
       </Panel>
       <DemoNote />

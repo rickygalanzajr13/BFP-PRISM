@@ -54,20 +54,26 @@ function MapPage() {
   return (
     <div>
       <PageHeader title="Map" sub={`${households.length} registered locations · ${active.length} active incidents`} right={
-        <div className="flex flex-wrap items-center gap-3">
-          <input className={inputCls + " w-72"} placeholder="Search location, address or device" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={showHH} onChange={(e) => setShowHH(e.target.checked)} />Show households</label>
-          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={showHY} onChange={(e) => setShowHY(e.target.checked)} />Fire hydrants</label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input className={inputCls + " w-full sm:w-72"} placeholder="Search location, address or device" value={q} onChange={(e) => setQ(e.target.value)} />
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-muted/50">
+            <input type="checkbox" className="accent-primary" checked={showHH} onChange={(e) => setShowHH(e.target.checked)} />
+            Show households
+          </label>
+          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-muted/50">
+            <input type="checkbox" className="accent-primary" checked={showHY} onChange={(e) => setShowHY(e.target.checked)} />
+            Fire hydrants
+          </label>
         </div>} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_300px]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <Panel><IncidentMap className="h-[640px]" markers={markers} selected={sel} onSelect={setSel} renderPopup={popup} /></Panel>
         <Panel title="Locations" bodyClass="max-h-[640px] divide-y divide-border overflow-y-auto">
           {[...active.map((i) => ({ id: i.id, a: i.id, b: households.find((h) => h.id === i.householdId)!.address, t: i.riskLevel })),
             ...matchHH.map((h) => ({ id: h.id, a: h.homeownerName, b: h.address, t: getDevice(h.deviceId)!.status === "Offline" ? "Offline" : "Normal" })),
             ...(showHY ? hydrants.filter((h) => !s || [h.id, h.location].some((v) => v.toLowerCase().includes(s))).map((h) => ({ id: h.id, a: h.id, b: h.location, t: h.operationalStatus })) : [])].map((r) => (
-            <button key={r.id} onClick={() => setSel(r.id)} className={"block w-full px-3 py-2 text-left text-sm hover:bg-muted " + (sel === r.id ? "bg-muted" : "")}>
-              <div className="flex justify-between"><span className="font-medium">{r.a}</span><Status value={r.t} /></div>
-              <div className="text-xs text-muted-foreground">{r.b}</div>
+            <button key={r.id} onClick={() => setSel(r.id)} className={"block w-full border-l-2 px-4 py-3 text-left text-sm transition-colors hover:bg-muted/50 " + (sel === r.id ? "border-l-primary bg-accent/60" : "border-l-transparent")}>
+              <div className="flex items-center justify-between gap-2"><span className="font-medium text-foreground">{r.a}</span><Status value={r.t} /></div>
+              <div className="mt-0.5 text-xs text-muted-foreground">{r.b}</div>
             </button>
           ))}
         </Panel>

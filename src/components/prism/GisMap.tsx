@@ -74,9 +74,9 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
   }, [selected]);
 
   const inQC = markers.filter((m) => isInScope(m.lat, m.lng));
-  const btn = "block h-7 w-full px-2 text-left text-xs hover:bg-muted";
+  const btn = "block h-8 w-full px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50";
   return (
-    <div className={"relative " + (className ?? "")}>
+    <div className={"relative isolate " + (className ?? "")}>
       <MapContainer ref={mapRef} bounds={QC_BOUNDS} boundsOptions={{ padding: [24, 24] }} maxBounds={QC_MAX_BOUNDS} maxBoundsViscosity={1}
         minZoom={14} maxZoom={19} className="h-full w-full bg-map" scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -87,7 +87,7 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
           <PrismMarker key={m.id} m={m} selected={selected === m.id} onSelect={onSelect}>{renderPopup(m.id)}</PrismMarker>
         ))}
       </MapContainer>
-      <div className="absolute right-2 top-2 z-[1000] w-40 divide-y divide-border border border-border bg-card">
+      <div className="absolute right-3 top-3 z-[1000] w-40 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card/95 shadow-sm backdrop-blur-xs">
         <button className={btn} onClick={reset}>Reset view</button>
         <button className={btn} onClick={() => fit(incidents)} disabled={incidents.length === 0}>Fit active incidents</button>
       </div>
@@ -98,14 +98,14 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
 
 export function MapLegend() {
   return (
-    <div className="absolute bottom-6 left-2 z-[1000] flex flex-wrap gap-3 border border-border bg-card px-2 py-1 text-[11px] text-muted-foreground">
-      <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-normal" />Normal</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-warning" />Warning</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-critical" />Critical</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-offline" />Offline</span>
-      <span className="flex items-center gap-1 border-l border-border pl-3"><span className="size-2.5 rounded-full bg-muted-foreground ring-1 ring-foreground/70" />Active incident</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px] bg-muted-foreground" />Registered household</span>
-      <span className="flex items-center gap-1"><span className="inline-flex size-4 text-hydrant" dangerouslySetInnerHTML={{ __html: DROPLET_SVG }} />Fire hydrant (blue = operational, red = non-operational)</span>
+    <div className="absolute bottom-6 left-3 right-3 z-[1000] flex max-w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-xs">
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-normal" />Normal</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-warning" />Warning</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-critical" />Critical</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-offline" />Offline</span>
+      <span className="flex items-center gap-1.5 border-l border-border pl-3"><span className="size-2.5 rounded-full bg-muted-foreground ring-1 ring-foreground/70" />Active incident</span>
+      <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-muted-foreground" />Registered household</span>
+      <span className="flex items-center gap-1.5"><span className="inline-flex size-4 text-hydrant" dangerouslySetInnerHTML={{ __html: DROPLET_SVG }} />Fire hydrant (blue = operational, red = non-operational)</span>
     </div>
   );
 }

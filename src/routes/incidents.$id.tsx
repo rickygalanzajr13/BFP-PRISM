@@ -44,7 +44,7 @@ function IncidentDetail() {
   const h = useHousehold(i?.householdId ?? "");
   const hydrants = useHydrants();
   const powerEvents = usePowerEvents();
-  if (!i || !h) return <div className="py-16 text-center text-sm">Incident {id} not found. <Link to="/incidents" className="underline">Back to Active Incidents</Link></div>;
+  if (!i || !h) return <div className="py-16 text-center text-sm">Incident {id} not found. <Link to="/incidents" className="font-medium text-primary hover:underline">Back to Active Incidents</Link></div>;
   const primary = getPrimaryContact(h);
   const access = accessibilitySummary(h);
   const tagLabel = (t: string, n: number) => t === "Senior" || t === "PWD" || t === "Child/Minor" ? `${n} ${t === "Child/Minor" ? (n > 1 ? "Minors" : "Minor") : t === "Senior" && n > 1 ? "Seniors" : t}` : t;
@@ -55,17 +55,17 @@ function IncidentDetail() {
   const stamps = [i.detectedAt, i.receivedAt, i.respondingAt, i.resolvedAt];
 
   return (
-    <div className="space-y-4">
-      <div className={cn("border border-l-4 bg-card px-4 py-3", crit ? "border-l-critical" : "border-l-warning")}>
-        <div className="text-xs text-muted-foreground"><Link to={i.responseStatus === "Resolved" ? "/history" : "/incidents"} className="underline">{i.responseStatus === "Resolved" ? "Incident History" : "Active Incidents"}</Link> / {i.id}</div>
-        <h1 className="mt-1 text-lg font-semibold">INCIDENT #{i.id}</h1>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <Status value={i.riskLevel} strong /><span className="font-medium">{i.hazardType} Detected</span>
+    <div className="space-y-5">
+      <div className={cn("rounded-xl border border-border border-l-4 bg-card px-5 py-4 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]", crit ? "border-l-critical" : "border-l-warning")}>
+        <div className="text-xs text-muted-foreground"><Link to={i.responseStatus === "Resolved" ? "/history" : "/incidents"} className="font-medium text-primary hover:underline">{i.responseStatus === "Resolved" ? "Incident History" : "Active Incidents"}</Link> / {i.id}</div>
+        <h1 className="mt-1.5 text-xl font-bold tracking-tight text-foreground">INCIDENT #{i.id}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+          <Status value={i.riskLevel} strong /><span className="font-medium text-foreground">{i.hazardType} Detected</span>
           <span className="text-muted-foreground">Detected: {fmtDate(i.detectedAt)} — {fmtTime(i.detectedAt)}</span>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
+      <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
         <Panel title="Location">
           <IncidentMap className="h-[360px]" selected={i.id} onSelect={() => {}}
             markers={[
@@ -81,9 +81,9 @@ function IncidentDetail() {
             }} />
         </Panel>
         <Panel title="Immediate Incident Information">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 p-5">
             <Field label="Homeowner / Involved Person" value={h.homeownerName} emphasis />
-            <Field label="Primary Contact" value={primary?.contactNumber ? <a href={`tel:${primary.contactNumber.replace(/\s/g, "")}`} className="underline">{primary.contactNumber}</a> : "—"} emphasis />
+            <Field label="Primary Contact" value={primary?.contactNumber ? <a href={`tel:${primary.contactNumber.replace(/\s/g, "")}`} className="font-medium text-primary hover:underline">{primary.contactNumber}</a> : "—"} emphasis />
             <div className="col-span-2"><Field label="Exact Address" value={`${h.address}, ${h.barangay}`} emphasis /></div>
             <div className="col-span-2"><Field label="Nearest Landmark" value={h.landmark} /></div>
             <Field label="Device" value={i.deviceId} />
@@ -96,20 +96,20 @@ function IncidentDetail() {
         </Panel>
       </div>
 
-      <section className="border border-foreground/20 bg-card">
-        <header className="border-b border-border bg-muted px-4 py-2.5"><h2 className="text-sm font-bold uppercase tracking-wider">Pre-Arrival Information</h2></header>
-        <div className="grid gap-4 p-4 md:grid-cols-3">
-          <div className="border-l-4 border-l-foreground/60 pl-3"><div className="text-xs text-muted-foreground">Road Accessibility</div>
-            <div className={cn("text-base font-semibold", h.roadAccessibility !== "Normal" && "text-critical")}>{h.roadAccessibility === "Normal" ? "Normal / Truck Accessible" : `${h.roadAccessibility} Access`}</div></div>
-          <div className="border-l-4 border-l-foreground/60 pl-3"><div className="text-xs text-muted-foreground">House Construction</div>
-            <div className={cn("text-base font-semibold", h.houseConstruction === "Light Materials" && "text-critical")}>{h.houseConstruction}</div></div>
-          <div className="border-l-4 border-l-foreground/60 pl-3"><div className="text-xs text-muted-foreground">Additional Accessibility Notes</div>
-            <div className="text-sm font-medium">{h.accessibilityNotes}</div></div>
+      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]">
+        <header className="border-b border-border bg-muted/40 px-5 py-3.5"><h2 className="text-sm font-semibold text-foreground">Pre-Arrival Information</h2></header>
+        <div className="grid gap-4 p-5 md:grid-cols-3">
+          <div className="rounded-lg border border-border border-l-4 border-l-primary bg-muted/25 p-3.5"><div className="text-xs font-medium text-muted-foreground">Road Accessibility</div>
+            <div className={cn("mt-1 text-base font-semibold", h.roadAccessibility !== "Normal" ? "text-critical" : "text-foreground")}>{h.roadAccessibility === "Normal" ? "Normal / Truck Accessible" : `${h.roadAccessibility} Access`}</div></div>
+          <div className="rounded-lg border border-border border-l-4 border-l-primary bg-muted/25 p-3.5"><div className="text-xs font-medium text-muted-foreground">House Construction</div>
+            <div className={cn("mt-1 text-base font-semibold", h.houseConstruction === "Light Materials" ? "text-critical" : "text-foreground")}>{h.houseConstruction}</div></div>
+          <div className="rounded-lg border border-border border-l-4 border-l-primary bg-muted/25 p-3.5"><div className="text-xs font-medium text-muted-foreground">Additional Accessibility Notes</div>
+            <div className="mt-1 text-sm font-medium text-foreground">{h.accessibilityNotes}</div></div>
         </div>
         {power && (
-          <div className="border-t border-border px-4 py-3 text-sm">
+          <div className="border-t border-border bg-amber-50/70 px-5 py-3.5 text-sm dark:bg-amber-950/30">
             <div className="font-semibold text-warning-foreground">External Power Lost — Running on Backup Battery</div>
-            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs">
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-foreground/80">
               <span>Power lost: {fmtTime(power.lost.occurredAt)}</span>
               <span>Battery: {batteryConditionLabel(power.latest).label} · {fmtVoltage(power.latest.batteryVoltage)}</span>
               <span>{power.latest.receivedAt ? "Received by system" : "Awaiting synchronization"}</span>
@@ -120,82 +120,82 @@ function IncidentDetail() {
       </section>
 
       <Panel title="Nearby Fire Hydrants">
-        {near.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No hydrants with verified coordinates are registered.</p> : (
+        {near.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No hydrants with verified coordinates are registered.</p> : (
           <ul className="divide-y divide-border">
             {near.map(({ h: hy, d }) => (
-              <li key={hy.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm", hy.operationalStatus === "Non-Operational" && "border-l-4 border-l-critical bg-critical-soft")}>
-                <span className="w-20 font-semibold">{hy.id}</span>
+              <li key={hy.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 text-sm", hy.operationalStatus === "Non-Operational" && "border-l-4 border-l-critical bg-critical-soft")}>
+                <span className="w-20 font-semibold text-foreground">{hy.id}</span>
                 <span className="min-w-0 flex-1">{hy.location}{hy.remarks && <span className="block text-xs text-muted-foreground">{hy.remarks}</span>}</span>
-                <span className="w-20 text-right tabular-nums">{d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(2)} km`}</span>
+                <span className="w-20 text-right font-medium tabular-nums text-foreground">{d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(2)} km`}</span>
                 <Status value={hy.recordedStatus} tone={hydrantTone(hy.operationalStatus)} strong={hy.operationalStatus === "Non-Operational"} />
-                <Link to="/map" search={{ focus: hy.id }} className="text-xs underline">View on Map</Link>
+                <Link to="/map" search={{ focus: hy.id }} className="text-xs font-medium text-primary hover:underline">View on Map</Link>
               </li>
             ))}
           </ul>
         )}
-        <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">Straight-line distance from the household. Status is from the recorded inventory; water availability, pressure, access and condition are not verified.</p>
+        <p className="border-t border-border bg-muted/25 px-5 py-2.5 text-xs text-muted-foreground">Straight-line distance from the household. Status is from the recorded inventory; water availability, pressure, access and condition are not verified.</p>
       </Panel>
 
       <Panel title="Household & Accessibility Information">
-        <div className="grid gap-4 p-4 lg:grid-cols-[1fr_1fr_2fr]">
-          <dl className="space-y-2">
+        <div className="grid gap-5 p-5 lg:grid-cols-[1fr_1fr_2fr]">
+          <dl className="space-y-2.5">
             <Field label="Homeowner" value={h.homeownerName} emphasis />
             <Field label="Exact Address" value={h.address} />
             <Field label="Barangay" value={h.barangay} />
             <Field label="Nearest Landmark" value={h.landmark} />
           </dl>
           <div>
-            <div className="text-xs text-muted-foreground">Accessibility Information</div>
-            {access.length ? <div className="mt-1 flex flex-wrap gap-1">{access.map((a) => <TagChip key={a.tag} tag={tagLabel(a.tag, a.count)} />)}</div>
-              : <div className="mt-0.5 text-sm text-muted-foreground">None registered</div>}
+            <div className="text-xs font-medium text-muted-foreground">Accessibility Information</div>
+            {access.length ? <div className="mt-2 flex flex-wrap gap-1.5">{access.map((a) => <TagChip key={a.tag} tag={tagLabel(a.tag, a.count)} />)}</div>
+              : <div className="mt-1 text-sm text-muted-foreground">None registered</div>}
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">Registered Contacts</div>
-            <ul className="mt-1 divide-y divide-border text-sm">
+            <div className="text-xs font-medium text-muted-foreground">Registered Contacts</div>
+            <ul className="mt-1.5 divide-y divide-border text-sm">
               {h.registeredContacts.map((c) => (
-                <li key={c.contactId} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5">
-                  <span className="break-words font-medium">{c.name}</span>
+                <li key={c.contactId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                  <span className="break-words font-medium text-foreground">{c.name}</span>
                   <span className="text-muted-foreground">{c.relationshipToHousehold || "—"}</span>
-                  {c.contactNumber ? <a href={`tel:${c.contactNumber.replace(/\s/g, "")}`} className="underline">{c.contactNumber}</a> : <span className="text-muted-foreground">No number</span>}
-                  {c.isPrimaryContact && <span className="text-xs font-semibold uppercase tracking-wide">Primary</span>}
+                  {c.contactNumber ? <a href={`tel:${c.contactNumber.replace(/\s/g, "")}`} className="font-medium text-primary hover:underline">{c.contactNumber}</a> : <span className="text-muted-foreground">No number</span>}
+                  {c.isPrimaryContact && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">Primary</span>}
                   <span className="text-xs text-muted-foreground">SMS: {c.smsEnabled ? "Yes" : "No"}</span>
                 </li>
               ))}
-              {h.registeredContacts.length === 0 && <li className="py-1.5 text-muted-foreground">No registered contacts.</li>}
+              {h.registeredContacts.length === 0 && <li className="py-2 text-muted-foreground">No registered contacts.</li>}
             </ul>
           </div>
         </div>
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel title={`Sensor Information — ${i.deviceId}`}>
-          <dl className="grid grid-cols-4 divide-x divide-border">
+          <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
             {[["Temperature", `${i.temperature.toFixed(1)}°C`, i.temperature > 55 ? "critical" : i.temperature > 40 ? "warning" : "normal"],
               ["Smoke", i.smokeLevel.toUpperCase(), i.smokeLevel === "High" ? "critical" : i.smokeLevel === "Elevated" ? "warning" : "normal"],
               ["Gas", i.gasLevel.toUpperCase(), i.gasLevel === "High" ? "critical" : i.gasLevel === "Elevated" ? "warning" : "normal"],
               ["Flame", i.flameDetected ? "DETECTED" : "NONE", i.flameDetected ? "critical" : "normal"]].map(([l, v, t]) => (
-              <div key={l} className="px-4 py-3"><dt className="text-xs text-muted-foreground">{l}</dt>
-                <dd className={cn("mt-1 font-semibold", t === "critical" ? "text-critical" : t === "warning" ? "text-warning-foreground" : "text-foreground")}>{v}</dd></div>
+              <div key={l} className="px-4 py-4"><dt className="text-xs font-medium text-muted-foreground">{l}</dt>
+                <dd className={cn("mt-1.5 text-base font-bold", t === "critical" ? "text-critical" : t === "warning" ? "text-warning-foreground" : "text-foreground")}>{v}</dd></div>
             ))}
           </dl>
         </Panel>
         <Panel title="Response Status">
-          <div className="p-4">
+          <div className="p-5">
             <ol className="flex items-center text-xs">
               {RESPONSE_STEPS.map((s, idx) => (
                 <li key={s} className="flex flex-1 items-center last:flex-none">
                   <div className="flex flex-col items-center gap-1">
-                    <span className={cn("flex size-6 items-center justify-center rounded-full border text-[11px] font-semibold",
-                      idx < step ? "border-foreground bg-foreground text-background" : idx === step ? "border-foreground bg-card text-foreground ring-2 ring-foreground/20" : "border-border text-muted-foreground")}>{idx + 1}</span>
-                    <span className={cn(idx <= step ? "font-medium text-foreground" : "text-muted-foreground")}>{s}</span>
+                    <span className={cn("flex size-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
+                      idx < step ? "border-primary bg-primary text-primary-foreground" : idx === step ? "border-primary bg-card text-primary ring-2 ring-primary/20" : "border-border text-muted-foreground")}>{idx + 1}</span>
+                    <span className={cn(idx <= step ? "font-semibold text-foreground" : "text-muted-foreground")}>{s}</span>
                     <span className="text-[11px] text-muted-foreground">{stamps[idx] ? fmtTime(stamps[idx]!) : "—"}</span>
                   </div>
-                  {idx < RESPONSE_STEPS.length - 1 && <span className={cn("mx-1 mb-4 h-px flex-1", idx < step ? "bg-foreground" : "bg-border")} />}
+                  {idx < RESPONSE_STEPS.length - 1 && <span className={cn("mx-1.5 mb-4 h-0.5 flex-1 rounded-full", idx < step ? "bg-primary" : "bg-border")} />}
                 </li>
               ))}
             </ol>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-              <span>Response time: {fmtDuration(i.responseTime)} · Outcome: <b className="text-foreground">{i.outcome}</b></span>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs text-muted-foreground">
+              <span>Response time: {fmtDuration(i.responseTime)} · Outcome: <b className="font-semibold text-foreground">{i.outcome}</b></span>
               <Actions id={i.id} status={i.responseStatus} onConfirm={setConfirm} />
             </div>
           </div>
@@ -203,14 +203,14 @@ function IncidentDetail() {
       </div>
       <DemoNote />
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent className="rounded-sm">
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle>{confirm === "false" ? "Mark as False Alert?" : "Resolve Incident?"}</AlertDialogTitle>
             <AlertDialogDescription>{confirm === "false" ? "Confirm that this incident was determined to be a false alert." : "Confirm that this incident has been resolved."}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => markResolved(i.id, confirm === "false" ? "False Alert" : "Resolved")}>
+            <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="rounded-lg" onClick={() => markResolved(i.id, confirm === "false" ? "False Alert" : "Resolved")}>
               {confirm === "false" ? "Mark as False Alert" : "Mark as Resolved"}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

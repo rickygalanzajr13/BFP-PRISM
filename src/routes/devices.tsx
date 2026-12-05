@@ -52,7 +52,7 @@ function PowerSupply({ device: d }: { device: Device }) {
   const tone = d.powerSource === "unavailable" || d.batteryCondition === "critical" ? "text-critical" : d.batteryCondition === "low" || d.powerSource === "battery" ? "text-warning-foreground" : d.powerSource === "unknown" || d.batteryCondition === "unknown" ? "text-muted-foreground" : "text-normal";
   const Icon = d.powerSource === "external" ? PlugZap : Battery;
   return (
-    <div className="min-w-52 space-y-1 text-xs">
+    <div className="min-w-44 space-y-1 text-xs">
       <div className={`flex items-start gap-1.5 font-medium ${tone}`}>
         <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-current/10"><Icon className="size-3.5" aria-hidden="true" /></span>
         <span className="pt-0.5">{source} ({fmtVoltage(d.batteryVoltage)} · {d.powerSource === "external" ? "Battery " : ""}{condition})</span>
@@ -74,35 +74,35 @@ function Devices() {
 
   const pg = usePagination(rows, JSON.stringify([q, conn, pwr]));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Devices" sub={`${online} online · ${devices.length - online} offline · ${onBattery} on backup battery · ${lowBatt} low/critical battery`} />
       <Panel>
-        <div className="flex flex-wrap gap-2 border-b border-border p-3">
-          <input className={inputCls + " w-72"} placeholder="Search device, household, address" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
+          <input className={inputCls + " w-full sm:w-72"} placeholder="Search device, household, address" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select label="Connection" value={conn} onChange={setConn} options={["Online", "Offline"]} />
           <Select label="Power" value={pwr} onChange={setPwr} options={[...POWER_FILTERS]} />
         </div>
         <Table head={["Device ID", "Household", "Connection", "Power Supply", "Backup Readiness", "Last Power Transition", "Last Communication", "Sensor Status"].map((l) => ({ key: l, label: l }))}>
           {pg.pageRows.map((d) => { const h = getHousehold(d.householdId); if (!h) return null; const lt = lastTransition(d.id); return (
             <tr key={d.id}>
-              <td className="font-medium"><Link to="/devices/$id" params={{ id: d.id }} className="underline">{d.id}</Link></td>
-              <td><Link to="/households/$id" params={{ id: h.id }} className="underline">{h.homeownerName}</Link><div className="text-xs text-muted-foreground">{h.address}</div></td>
+              <td className="whitespace-nowrap font-semibold"><Link to="/devices/$id" params={{ id: d.id }} className="text-primary hover:underline">{d.id}</Link></td>
+              <td><Link to="/households/$id" params={{ id: h.id }} className="font-medium text-foreground hover:text-primary hover:underline">{h.homeownerName}</Link><div className="text-xs text-muted-foreground">{h.address}</div></td>
               <td><Status value={d.status} /></td>
               <td><PowerSupply device={d} /></td>
               <td className="max-w-48 text-xs">{readinessLabel(d)}</td>
               <td className="whitespace-nowrap text-xs">{lt ? <>{lt.type}<div className="text-muted-foreground">{fmtShortDate(lt.occurredAt)} {fmtTime(lt.occurredAt)}</div></> : "—"}</td>
-              <td>{fmtTime(d.lastSeen)}</td><td><Status value={d.sensorStatus} /></td>
+              <td className="text-muted-foreground">{fmtTime(d.lastSeen)}</td><td><Status value={d.sensorStatus} /></td>
             </tr>); })}
         </Table>
         <Pagination {...pg} />
       </Panel>
 
       <Panel title="Power & Battery Notifications" bodyClass="divide-y divide-border">
-        <p className="px-4 py-2 text-xs text-muted-foreground">Device power events only — these are not fire/gas hazard alerts and do not create incidents.</p>
+        <p className="bg-muted/25 px-5 py-2.5 text-xs text-muted-foreground">Device power events only — these are not fire/gas hazard alerts and do not create incidents.</p>
         {events.slice(0, 8).map((e) => { const h = getHousehold(getDevice(e.deviceId)!.householdId)!; return (
-          <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-            <span className="flex items-center gap-3"><Status value={e.type === "External Power Lost" ? "External Power Lost — Running on Backup Battery" : e.type} tone={eventTone(e.type)} />
-              <Link to="/devices/$id" params={{ id: e.deviceId }} className="underline">{e.deviceId}</Link><span className="text-muted-foreground">{h.homeownerName}</span></span>
+          <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+            <span className="flex flex-wrap items-center gap-3"><Status value={e.type === "External Power Lost" ? "External Power Lost — Running on Backup Battery" : e.type} tone={eventTone(e.type)} />
+              <Link to="/devices/$id" params={{ id: e.deviceId }} className="font-medium text-primary hover:underline">{e.deviceId}</Link><span className="text-muted-foreground">{h.homeownerName}</span></span>
             <span className="text-xs text-muted-foreground">{fmtShortDate(e.occurredAt)} {fmtTime(e.occurredAt)} · {e.receivedAt ? "Received" : "Awaiting sync"}</span>
           </div>); })}
       </Panel>

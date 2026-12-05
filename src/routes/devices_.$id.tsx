@@ -24,23 +24,25 @@ function DeviceDetail() {
   const { id } = Route.useParams();
   const d = getDevice(id);
   const events = usePowerEvents().filter((e) => e.deviceId === id);
-  if (!d) return <div className="py-16 text-center text-sm">Device not found. <Link to="/devices" className="underline">Back</Link></div>;
+  if (!d) return <div className="py-16 text-center text-sm">Device not found. <Link to="/devices" className="font-medium text-primary hover:underline">Back</Link></div>;
   const h = getHousehold(d.householdId)!;
   const src = powerSourceLabel(d); const bc = batteryConditionLabel(d);
   const supported = d.powerTelemetry === "supported";
   return (
-    <div className="space-y-4">
-      <div className="text-xs text-muted-foreground"><Link to="/devices" className="underline">Devices</Link> / {d.id}</div>
-      <h1 className="text-lg font-semibold">{d.id} <span className="font-normal text-muted-foreground">· {h.homeownerName}</span></h1>
+    <div className="space-y-5">
+      <div>
+        <div className="text-xs text-muted-foreground"><Link to="/devices" className="font-medium text-primary hover:underline">Devices</Link> / {d.id}</div>
+        <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{d.id} <span className="font-normal text-muted-foreground">· {h.homeownerName}</span></h1>
+      </div>
       {supported && d.powerSource === "battery" && (
-        <div className="border border-l-4 border-l-warning bg-card px-4 py-3 text-sm font-semibold">External Power Lost — Running on Backup Battery <span className="font-normal text-muted-foreground">since {when(d.externalPowerLostAt)}</span></div>
+        <div className="rounded-xl border border-border border-l-4 border-l-warning bg-amber-50/70 px-5 py-3.5 text-sm font-semibold text-warning-foreground shadow-2xs dark:bg-amber-950/30">External Power Lost — Running on Backup Battery <span className="font-normal text-muted-foreground">since {when(d.externalPowerLostAt)}</span></div>
       )}
       {!supported && (
-        <div className="border border-l-4 border-l-offline bg-card px-4 py-3 text-sm">Power telemetry unavailable — this node does not have power-detection and battery-sensing hardware/firmware installed.</div>
+        <div className="rounded-xl border border-border border-l-4 border-l-offline bg-card px-5 py-3.5 text-sm shadow-2xs">Power telemetry unavailable — this node does not have power-detection and battery-sensing hardware/firmware installed.</div>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Power Status">
-          <dl className="grid grid-cols-2 gap-4 p-4">
+          <dl className="grid grid-cols-2 gap-4 p-5">
             <Field label="Current Power Source" value={<Status value={src.label} tone={src.tone} />} emphasis />
             <Field label="Battery Condition" value={<Status value={bc.label} tone={bc.tone} />} emphasis />
             <Field label="Battery Voltage" value={fmtVoltage(d.batteryVoltage)} />
@@ -53,8 +55,8 @@ function DeviceDetail() {
           </dl>
         </Panel>
         <Panel title="Device">
-          <dl className="grid grid-cols-2 gap-4 p-4">
-            <Field label="Household" value={<Link to="/households/$id" params={{ id: h.id }} className="underline">{h.homeownerName}</Link>} />
+          <dl className="grid grid-cols-2 gap-4 p-5">
+            <Field label="Household" value={<Link to="/households/$id" params={{ id: h.id }} className="font-medium text-primary hover:underline">{h.homeownerName}</Link>} />
             <Field label="Address" value={h.address} />
             <Field label="Connectivity" value={<Status value={d.status} />} />
             <Field label="Last Communication" value={when(d.lastSeen)} />
@@ -63,7 +65,7 @@ function DeviceDetail() {
         </Panel>
       </div>
       <Panel title="Power Event History">
-        {events.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No power events recorded.</p> : (
+        {events.length === 0 ? <p className="p-5 text-sm text-muted-foreground">No power events recorded.</p> : (
           <Table head={["Event", "Occurred (node time)", "Battery Voltage", "Battery Condition", "Sync"].map((l) => ({ key: l, label: l }))}>
             {events.map((e) => { const c = batteryConditionLabel(e); return (
               <tr key={e.id}><td><Status value={e.type} tone={eventTone(e.type)} /></td><td>{when(e.occurredAt)}</td><td>{fmtVoltage(e.batteryVoltage)}</td>

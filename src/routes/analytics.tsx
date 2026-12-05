@@ -13,12 +13,12 @@ export const Route = createFileRoute("/analytics")({
 function Bars({ data, colorOf }: { data: [string, number][]; colorOf?: (k: string) => string }) {
   const max = Math.max(1, ...data.map((d) => d[1]));
   return (
-    <div className="space-y-2 p-4">
+    <div className="space-y-3 p-5">
       {data.map(([k, v]) => (
-        <div key={k} className="grid grid-cols-[130px_1fr_40px] items-center gap-3 text-sm">
-          <span className="text-muted-foreground">{k}</span>
-          <div className="h-3 bg-muted"><div className={cn("h-full", colorOf?.(k) ?? "bg-foreground/70")} style={{ width: `${(v / max) * 100}%` }} /></div>
-          <span className="text-right font-medium">{typeof v === "number" && v > 60 ? fmtDuration(Math.round(v)) : v}</span>
+        <div key={k} className="grid grid-cols-[130px_1fr_52px] items-center gap-3 text-sm">
+          <span className="truncate font-medium text-muted-foreground">{k}</span>
+          <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full transition-all", colorOf?.(k) ?? "bg-primary")} style={{ width: `${(v / max) * 100}%` }} /></div>
+          <span className="text-right font-semibold tabular-nums text-foreground">{typeof v === "number" && v > 60 ? fmtDuration(Math.round(v)) : v}</span>
         </div>
       ))}
     </div>
@@ -40,17 +40,17 @@ function Analytics() {
     ["Avg. Response Time", fmtDuration(avgAck)], ["Avg. Received-to-Resolved", fmtDuration(avgUpd)]];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader title="Response Analytics" sub="All recorded incidents in the demo dataset" />
-      <div className="grid grid-cols-2 border border-border bg-card lg:grid-cols-6">
-        {stats.map(([l, v], i) => (
-          <div key={l} className={cn("px-4 py-3", i > 0 && "lg:border-l", i % 2 === 1 && "border-l", i >= 2 && "max-lg:border-t", "border-border")}>
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
-            <div className="mt-1 text-2xl font-semibold">{v}</div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        {stats.map(([l, v]) => (
+          <div key={l} className="rounded-xl border border-border bg-card p-4 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
+            <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{v}</div>
           </div>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Incidents by Hazard Type"><Bars data={count((i) => i.hazardType)} /></Panel>
         <Panel title="Incidents by Risk Level"><Bars data={count((i) => i.riskLevel)} colorOf={(k) => (k === "Critical" ? "bg-critical" : "bg-warning")} /></Panel>
         <Panel title="Avg. Acknowledgment Time — Last 7 Days With Incidents"><Bars data={byDay} /></Panel>

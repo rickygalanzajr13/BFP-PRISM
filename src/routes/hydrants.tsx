@@ -32,50 +32,50 @@ function HydrantsPage() {
   return (
     <div>
       <PageHeader title="Fire Hydrants" sub={`${all.length} registered · Source: ${HYDRANT_SOURCE}`} right={
-        <div className="flex flex-wrap items-center gap-3">
-          <input className={inputCls + " w-64"} placeholder="Search hydrant ID or location" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input className={inputCls + " w-full sm:w-64"} placeholder="Search hydrant ID or location" value={q} onChange={(e) => setQ(e.target.value)} />
           <Select label="Operational status" value={op} onChange={setOp} options={OPS} />
           <Select label="Coordinates" value={co} onChange={setCo} options={COORD} />
         </div>} />
       <Panel bodyClass="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted text-left text-xs text-muted-foreground">
-            <tr>{["Hydrant ID", "Exact Location", "Operational Status", "Coordinates", "Recorded Pressure", "Recorded Flow Rate", "Remarks", "Actions"].map((l) => <th key={l} className="px-3 py-2 font-medium">{l}</th>)}</tr>
+          <thead className="border-b border-border bg-muted/50 text-left">
+            <tr>{["Hydrant ID", "Exact Location", "Operational Status", "Coordinates", "Recorded Pressure", "Recorded Flow Rate", "Remarks", "Actions"].map((l) => <th key={l} className="px-2.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-4 last:pr-4">{l}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-border">
             {pg.pageRows.map((h) => (
-              <tr key={h.id} className="align-top">
-                <td className="px-3 py-2 font-medium">{h.id}</td>
-                <td className="px-3 py-2">{h.location}<div className="text-xs text-muted-foreground">{h.barangay}</div></td>
-                <td className="px-3 py-2"><Status value={h.operationalStatus} tone={hydrantTone(h.operationalStatus)} strong={h.operationalStatus === "Non-Operational"} />
-                  {h.recordedStatus !== h.operationalStatus && <div className="text-xs text-muted-foreground">Recorded: {h.recordedStatus}</div>}</td>
-                <td className="px-3 py-2"><Status value={h.coordinateStatus} tone={h.coordinateStatus === "Verified" ? "normal" : "warning"} />
-                  <div className="text-xs tabular-nums text-muted-foreground">{h.latitude}, {h.longitude}</div>
+              <tr key={h.id} className="align-top transition-colors hover:bg-muted/40">
+                <td className="whitespace-nowrap py-3 pl-4 pr-2.5 font-semibold text-foreground">{h.id}</td>
+                <td className="px-2.5 py-3">{h.location}<div className="text-xs text-muted-foreground">{h.barangay}</div></td>
+                <td className="px-2.5 py-3"><Status value={h.operationalStatus} tone={hydrantTone(h.operationalStatus)} strong={h.operationalStatus === "Non-Operational"} />
+                  {h.recordedStatus !== h.operationalStatus && <div className="mt-1 text-xs text-muted-foreground">Recorded: {h.recordedStatus}</div>}</td>
+                <td className="px-2.5 py-3"><Status value={h.coordinateStatus} tone={h.coordinateStatus === "Verified" ? "normal" : "warning"} />
+                  <div className="mt-1 text-xs tabular-nums text-muted-foreground">{h.latitude}, {h.longitude}</div>
                   {!isInScope(h.latitude, h.longitude) && <div className="mt-1"><Status value="Outside project scope" tone="warning" /></div>}</td>
-                <td className="px-3 py-2">{h.recordedPressurePsi != null ? `${h.recordedPressurePsi} PSI` : "—"}</td>
-                <td className="px-3 py-2">{h.recordedFlowGpm != null ? `${h.recordedFlowGpm} GPM` : "—"}</td>
-                <td className="max-w-64 px-3 py-2 text-xs">{h.remarks || "—"}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-xs">
-                  {h.coordinateStatus === "Verified" && <Link to="/map" search={{ focus: h.id }} className="mr-3 underline">Map</Link>}
-                  <button className="mr-3 underline" onClick={() => setEdit(h)}>Edit</button>
-                  <button className="text-critical underline" onClick={() => setDel(h)}>Delete</button>
+                <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">{h.recordedPressurePsi != null ? `${h.recordedPressurePsi} PSI` : "—"}</td>
+                <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">{h.recordedFlowGpm != null ? `${h.recordedFlowGpm} GPM` : "—"}</td>
+                <td className="max-w-48 px-2.5 py-3 text-xs text-muted-foreground">{h.remarks || "—"}</td>
+                <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-xs font-medium">
+                  {h.coordinateStatus === "Verified" && <Link to="/map" search={{ focus: h.id }} className="mr-2.5 text-primary hover:underline">Map</Link>}
+                  <button className="mr-2.5 text-primary hover:underline" onClick={() => setEdit(h)}>Edit</button>
+                  <button className="text-critical hover:underline" onClick={() => setDel(h)}>Delete</button>
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">No hydrants match the filters.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">No hydrants match the filters.</td></tr>}
           </tbody>
         </table>
         <Pagination {...pg} />
       </Panel>
-      <p className="mt-3 text-xs text-muted-foreground">Hydrant IDs are system-generated, not official BFP identifiers. Pressure and flow are recorded inventory values, not live readings.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Hydrant IDs are system-generated, not official BFP identifiers. Pressure and flow are recorded inventory values, not live readings.</p>
 
       {edit && <EditDialog h={edit} onClose={() => setEdit(null)} />}
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader><AlertDialogTitle>Delete {del?.id}?</AlertDialogTitle>
             <AlertDialogDescription>{del?.location} will be removed from the registry and map.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (del) deleteHydrant(del.id); setDel(null); }}>Delete</AlertDialogAction></AlertDialogFooter>
+          <AlertDialogFooter><AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="rounded-lg" onClick={() => { if (del) deleteHydrant(del.id); setDel(null); }}>Delete</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
@@ -97,7 +97,7 @@ function EditDialog({ h, onClose }: { h: Hydrant; onClose: () => void }) {
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="rounded-xl">
         <DialogHeader><DialogTitle>Edit {h.id}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3 text-sm">
           <label className="col-span-2"><span className={lbl}>Exact location</span><input className={inputCls + " w-full"} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>

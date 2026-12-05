@@ -26,8 +26,8 @@ function History() {
     <div>
       <PageHeader title="Incident History" sub={`${rows.length} of ${rows0.length} records`} />
       <Panel>
-        <div className="flex flex-wrap gap-2 border-b border-border p-3">
-          <input className={inputCls + " w-full md:w-72"} placeholder="Search incident ID, address, homeowner" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap gap-2.5 border-b border-border p-4">
+          <input className={inputCls + " w-full md:w-80"} placeholder="Search incident ID, address, homeowner" value={q} onChange={(e) => setQ(e.target.value)} />
           <input type="date" aria-label="Date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
           <Select label="Hazard" value={hazard} onChange={setHazard} options={["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"]} />
           <Select label="Risk" value={risk} onChange={setRisk} options={["Critical", "Warning"]} />
@@ -37,13 +37,13 @@ function History() {
         <Table head={["Date/Time", "Incident ID", "Address", "Hazard", "Risk Level", "Alert Status", "Response Status", "Response Time", "Incident Outcome"].map((l) => ({ key: l, label: l }))}>
           {pg.pageRows.map((i) => (
             <tr key={i.id} className="cursor-pointer" onClick={() => nav({ to: "/incidents/$id", params: { id: i.id } })}>
-              <td className="whitespace-nowrap">{fmtShortDate(i.detectedAt)} {fmtTime(i.detectedAt)}</td>
-              <td className="font-medium underline">{i.id}</td><td>{getHousehold(i.householdId)?.address}</td><td>{i.hazardType}</td>
+              <td className="whitespace-nowrap text-muted-foreground">{fmtShortDate(i.detectedAt)} {fmtTime(i.detectedAt)}</td>
+              <td className="whitespace-nowrap font-semibold text-primary hover:underline">{i.id}</td><td>{getHousehold(i.householdId)?.address}</td><td>{i.hazardType}</td>
               <td><Status value={i.riskLevel} /></td><td>{i.alertStatus}</td><td>{i.responseStatus}</td>
-              <td>{fmtDuration(i.responseTime)}</td><td><Status value={i.outcome} /></td>
+              <td className="tabular-nums">{fmtDuration(i.responseTime)}</td><td><Status value={i.outcome} /></td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">No records match the filters.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-muted-foreground">No records match the filters.</td></tr>}
         </Table>
         <Pagination {...pg} />
       </Panel>
