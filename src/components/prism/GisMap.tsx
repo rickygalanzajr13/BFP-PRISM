@@ -2,7 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef, type ReactNode } from "react";
-import { MapContainer, TileLayer, Marker, Popup, GeoJSON } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from "react-leaflet";
 import type { GeoJsonObject } from "geojson";
 import type { Tone } from "./ui";
 import type { MapMarker } from "./IncidentMap";
@@ -22,18 +22,35 @@ const stroke: Record<Tone, string> = { critical: "text-critical", warning: "text
 
 // Lucide "droplet" glyph, inlined so Leaflet divIcons can use it as raw HTML.
 const DROPLET_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>`;
+const ALERT_GLYPH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg>`;
+const CHECK_GLYPH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
 
 function icon(m: MapMarker, selected: boolean) {
   if (m.kind === "hydrant") {
     const cls = `block size-[18px] drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] ${stroke[m.tone]} ${selected ? "rounded-full ring-2 ring-foreground" : ""}`;
     return L.divIcon({ className: "", html: `<span class="${cls}">${DROPLET_SVG}</span>`, iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -9] });
   }
-  const incident = m.kind === "incident";
-  const size = incident ? 20 : 12;
-  const cls = incident
-    ? `block size-5 rounded-full border-2 border-card ${fill[m.tone]} ring-2 ${selected ? "ring-foreground" : "ring-foreground/70"}`
-    : `block size-3 rounded-[2px] border-2 border-card ${fill[m.tone]} ${selected ? "ring-2 ring-foreground" : ""}`;
-  return L.divIcon({ className: "", html: `<span class="${cls}"></span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
+  if (m.kind === "incident") {
+    if (m.tone === "critical") {
+      const cls = `flex size-7 items-center justify-center rounded-full border-2 border-card bg-critical text-critical-foreground shadow-sm ${selected ? "ring-2 ring-foreground" : "ring-4 ring-critical/30"}`;
+      return L.divIcon({ className: "", html: `<span class="${cls}">${ALERT_GLYPH_SVG}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
+    }
+    if (m.tone === "warning") {
+      const cls = `flex size-6 items-center justify-center rounded-full border-2 border-card bg-warning text-slate-950 shadow-sm ${selected ? "ring-2 ring-foreground" : "ring-3 ring-warning/35"}`;
+      return L.divIcon({ className: "", html: `<span class="${cls}">${ALERT_GLYPH_SVG}</span>`, iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -12] });
+    }
+    const cls = `flex size-5 items-center justify-center rounded-full border-2 border-card ${fill[m.tone]} text-white shadow-sm ${selected ? "ring-2 ring-foreground" : "ring-2 ring-foreground/40"}`;
+    return L.divIcon({ className: "", html: `<span class="${cls}">${CHECK_GLYPH_SVG}</span>`, iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10] });
+  }
+  const cls = `block size-3 rounded-[2px] border-2 border-card ${fill[m.tone]} ${selected ? "ring-2 ring-foreground" : ""}`;
+  return L.divIcon({ className: "", html: `<span class="${cls}"></span>`, iconSize: [12, 12], iconAnchor: [6, 6], popupAnchor: [0, -6] });
+}
+
+function markerZIndex(m: MapMarker) {
+  if (m.kind !== "incident") return 0;
+  if (m.tone === "critical") return 1200;
+  if (m.tone === "warning") return 1000;
+  return 800;
 }
 
 function PrismMarker({ m, selected, onSelect, children }: { m: MapMarker; selected: boolean; onSelect: (id: string | null) => void; children: ReactNode }) {
@@ -41,9 +58,9 @@ function PrismMarker({ m, selected, onSelect, children }: { m: MapMarker; select
   useEffect(() => { if (!selected) return; const t = setTimeout(() => ref.current?.openPopup(), 300); return () => clearTimeout(t); }, [selected]);
   return (
     <Marker ref={ref} position={[m.lat, m.lng]} icon={icon(m, selected)} title={m.label} alt={m.label}
-      zIndexOffset={m.kind === "incident" ? 1000 : 0}
+      zIndexOffset={markerZIndex(m)}
       eventHandlers={{ click: () => onSelect(m.id), popupclose: () => { if (selected) onSelect(null); } }}>
-      <Popup minWidth={240} maxWidth={280}><div className="text-sm text-foreground">{children}</div></Popup>
+      <Popup minWidth={250} maxWidth={300}><div className="text-sm text-foreground">{children}</div></Popup>
     </Marker>
   );
 }
@@ -51,10 +68,24 @@ function PrismMarker({ m, selected, onSelect, children }: { m: MapMarker; select
 export const HouseholdMarker = PrismMarker;
 export const IncidentMarker = PrismMarker;
 
+function MapSizeSync({ containerRef }: { containerRef: React.RefObject<HTMLDivElement | null> }) {
+  const map = useMap();
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    map.invalidateSize();
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [map, containerRef]);
+  return null;
+}
+
 export default function GisMap({ markers, selected, onSelect, renderPopup, className }: {
   markers: MapMarker[]; selected: string | null; onSelect: (id: string | null) => void;
   renderPopup: (id: string) => ReactNode; className?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const incidents = markers.filter((m) => m.kind === "incident");
 
@@ -76,9 +107,10 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
   const inQC = markers.filter((m) => isInScope(m.lat, m.lng));
   const btn = "block h-8 w-full px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50";
   return (
-    <div className={"relative isolate " + (className ?? "")}>
+    <div ref={containerRef} className={"relative isolate flex flex-col " + (className ?? "")}>
       <MapContainer ref={mapRef} bounds={QC_BOUNDS} boundsOptions={{ padding: [24, 24] }} maxBounds={QC_MAX_BOUNDS} maxBoundsViscosity={1}
-        minZoom={14} maxZoom={19} className="h-full w-full bg-map" scrollWheelZoom>
+        minZoom={14} maxZoom={19} className="min-h-0 w-full flex-1 bg-map" scrollWheelZoom>
+        <MapSizeSync containerRef={containerRef} />
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <GeoJSON data={QC_GEOJSON} interactive={false}
@@ -99,12 +131,19 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
 export function MapLegend() {
   return (
     <div className="absolute bottom-6 left-3 right-3 z-[1000] flex max-w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-xs">
-      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-normal" />Normal</span>
-      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-warning" />Warning</span>
-      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-critical" />Critical</span>
-      <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-offline" />Offline</span>
-      <span className="flex items-center gap-1.5 border-l border-border pl-3"><span className="size-2.5 rounded-full bg-muted-foreground ring-1 ring-foreground/70" />Active incident</span>
-      <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-muted-foreground" />Registered household</span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-critical" />Critical</span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-warning" />Warning</span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-normal" />Normal</span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-offline" />Offline</span>
+      <span className="flex items-center gap-1.5 border-l border-border pl-3">
+        <span className="flex size-4 items-center justify-center rounded-full bg-critical text-[9px] font-bold text-critical-foreground ring-2 ring-critical/30">!</span>
+        Critical incident
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="flex size-3.5 items-center justify-center rounded-full bg-warning text-[9px] font-bold text-slate-950 ring-2 ring-warning/35">!</span>
+        Warning incident
+      </span>
+      <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[2px] bg-muted-foreground" />Household</span>
       <span className="flex items-center gap-1.5"><span className="inline-flex size-4 text-hydrant" dangerouslySetInnerHTML={{ __html: DROPLET_SVG }} />Fire hydrant (blue = operational, red = non-operational)</span>
     </div>
   );

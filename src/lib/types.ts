@@ -1,7 +1,13 @@
 // Data structures mirror the planned SQLite schema (one interface per table).
 
 export type RiskLevel = "Critical" | "Warning" | "Normal";
-export type HazardType = "Fire / Smoke" | "Gas Leak" | "Smoke" | "High Temperature";
+export const HAZARD_TYPES = [
+  "Visible Flame",
+  "Smoke",
+  "Combustible Gas",
+  "High Temperature",
+] as const;
+export type HazardType = (typeof HAZARD_TYPES)[number];
 export type AlertStatus = "Not Acknowledged" | "Acknowledged";
 export type ResponseStatus = "Detected" | "Received" | "Responding" | "Resolved";
 export type Outcome = "Pending" | "Resolved" | "False Alert";
@@ -88,7 +94,9 @@ export interface Incident {
   id: string;
   deviceId: string;
   householdId: string;
-  hazardType: HazardType;
+  detectedHazards: HazardType[];
+  /** Optional legacy single-hazard field preserved for backward compatibility with older records. */
+  hazardType?: HazardType | string;
   riskLevel: RiskLevel;
   temperature: number;
   smokeLevel: "Normal" | "Elevated" | "High";

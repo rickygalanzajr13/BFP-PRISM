@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useHousehold, getDevice, useIncidents } from "@/lib/store";
+import { getIncidentHazards } from "@/lib/hazards";
 import { RegisteredContactsPanel } from "@/components/prism/HouseholdContacts";
+import { HazardList } from "@/components/prism/HazardBadges";
 import { fmtShortDate, fmtTime } from "@/lib/format";
 import { Panel, Field, Status, DemoNote } from "@/components/prism/ui";
 
@@ -54,7 +56,9 @@ function Profile() {
         {inc.length === 0 && <p className="p-5 text-sm text-muted-foreground">No incidents recorded.</p>}
         {inc.map((i) => (
           <Link key={i.id} to="/incidents/$id" params={{ id: i.id }} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm transition-colors hover:bg-muted/40">
-            <span className="font-semibold text-primary">{i.id}</span><span>{i.hazardType}</span><Status value={i.riskLevel} />
+            <span className="font-semibold text-primary">{i.id}</span>
+            <HazardList hazards={getIncidentHazards(i)} compact />
+            <Status value={i.riskLevel} />
             <span className="text-muted-foreground">{fmtShortDate(i.detectedAt)} {fmtTime(i.detectedAt)}</span><span className="font-medium">{i.responseStatus === "Resolved" ? i.outcome : i.responseStatus}</span>
           </Link>
         ))}

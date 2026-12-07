@@ -83,7 +83,7 @@ export const initialPowerEvents: PowerEvent[] = [
 
 const hh = (id: string) => households.find((h) => h.id === id)!;
 
-function incident(p: Partial<Incident> & Pick<Incident, "id" | "householdId" | "hazardType" | "riskLevel" | "detectedAt">): Incident {
+function incident(p: Partial<Incident> & Pick<Incident, "id" | "householdId" | "detectedHazards" | "riskLevel" | "detectedAt">): Incident {
   const h = hh(p.householdId);
   return {
     deviceId: h.deviceId, latitude: h.latitude, longitude: h.longitude,
@@ -95,31 +95,94 @@ function incident(p: Partial<Incident> & Pick<Incident, "id" | "householdId" | "
 }
 
 const active: Incident[] = [
-  incident({ id: "PRISM-0027", householdId: "HH-004", hazardType: "Fire / Smoke", riskLevel: "Critical", detectedAt: T(10, 42), temperature: 68.4, smokeLevel: "High", flameDetected: true }),
-  incident({ id: "PRISM-0026", householdId: "HH-002", hazardType: "Gas Leak", riskLevel: "Warning", detectedAt: T(10, 35), temperature: 30.2, gasLevel: "High", alertStatus: "Acknowledged", responseStatus: "Received", receivedAt: T(10, 37), responseTime: 118 }),
-  incident({ id: "PRISM-0025", householdId: "HH-007", hazardType: "Smoke", riskLevel: "Warning", detectedAt: T(10, 21), temperature: 36.8, smokeLevel: "Elevated", alertStatus: "Acknowledged", responseStatus: "Responding", receivedAt: T(10, 22), respondingAt: T(10, 24), responseTime: 74 }),
+  incident({
+    id: "PRISM-0027",
+    householdId: "HH-004",
+    detectedHazards: ["Visible Flame", "Smoke", "High Temperature"],
+    riskLevel: "Critical",
+    detectedAt: T(10, 42),
+    temperature: 68.4,
+    smokeLevel: "High",
+    flameDetected: true,
+  }),
+  incident({
+    id: "PRISM-0026",
+    householdId: "HH-002",
+    detectedHazards: ["Combustible Gas"],
+    riskLevel: "Warning",
+    detectedAt: T(10, 35),
+    temperature: 30.2,
+    gasLevel: "High",
+    alertStatus: "Acknowledged",
+    responseStatus: "Received",
+    receivedAt: T(10, 37),
+    responseTime: 118,
+  }),
+  incident({
+    id: "PRISM-0025",
+    householdId: "HH-007",
+    detectedHazards: ["Smoke"],
+    riskLevel: "Warning",
+    detectedAt: T(10, 21),
+    temperature: 36.8,
+    smokeLevel: "Elevated",
+    alertStatus: "Acknowledged",
+    responseStatus: "Responding",
+    receivedAt: T(10, 22),
+    respondingAt: T(10, 24),
+    responseTime: 74,
+  }),
 ];
 
-// Historical (closed) incidents
-const hazards: HazardType[] = ["Fire / Smoke", "Gas Leak", "Smoke", "High Temperature"];
+// Historical (closed) incidents with distinct single- and multi-hazard sensor combinations.
+// Risk classification follows sensor threshold conditions, independent of any single hazard label.
+interface HistoryProfile {
+  detectedHazards: HazardType[];
+  riskLevel: RiskLevel;
+  temperature: number;
+  smokeLevel: Incident["smokeLevel"];
+  gasLevel: Incident["gasLevel"];
+  flameDetected: boolean;
+}
+
+const historyProfiles: HistoryProfile[] = [
+  { detectedHazards: ["Visible Flame", "Smoke", "High Temperature"], riskLevel: "Critical", temperature: 64.2, smokeLevel: "High", gasLevel: "Normal", flameDetected: true },
+  { detectedHazards: ["Combustible Gas"], riskLevel: "Warning", temperature: 31.4, smokeLevel: "Normal", gasLevel: "Elevated", flameDetected: false },
+  { detectedHazards: ["Smoke", "High Temperature"], riskLevel: "Critical", temperature: 56.5, smokeLevel: "High", gasLevel: "Normal", flameDetected: false },
+  { detectedHazards: ["High Temperature"], riskLevel: "Warning", temperature: 47.8, smokeLevel: "Normal", gasLevel: "Normal", flameDetected: false },
+  { detectedHazards: ["Visible Flame", "Smoke"], riskLevel: "Critical", temperature: 43.1, smokeLevel: "High", gasLevel: "Normal", flameDetected: true },
+  { detectedHazards: ["Combustible Gas", "Smoke"], riskLevel: "Critical", temperature: 35.6, smokeLevel: "High", gasLevel: "High", flameDetected: false },
+  { detectedHazards: ["Smoke"], riskLevel: "Warning", temperature: 34.0, smokeLevel: "Elevated", gasLevel: "Normal", flameDetected: false },
+  { detectedHazards: ["Visible Flame"], riskLevel: "Warning", temperature: 33.5, smokeLevel: "Normal", gasLevel: "Normal", flameDetected: true },
+];
+
 const outcomes: Outcome[] = ["Resolved", "Resolved", "False Alert", "Resolved", "False Alert", "Resolved"];
 const history: Incident[] = Array.from({ length: 24 }, (_, i) => {
   const n = 24 - i;
   const day = `2026-09-${String(28 - Math.floor(i * 1.1)).padStart(2, "0")}`;
   const hour = 6 + ((i * 5) % 15), min = (i * 13) % 60;
-  const hazard = hazards[i % 4]!;
-  const risk: RiskLevel = hazard === "Fire / Smoke" ? "Critical" : i % 3 === 0 ? "Critical" : "Warning";
+  const profile = historyProfiles[i % historyProfiles.length]!;
   const rt = 55 + ((i * 37) % 160);
   const ack = new Date(new Date(T(hour, min, day)).getTime() + rt * 1000).toISOString();
   const res = new Date(new Date(T(hour, min, day)).getTime() + (rt + 600 + i * 45) * 1000).toISOString();
   return incident({
-    id: `PRISM-${String(n).padStart(4, "0")}`, householdId: households[(i * 3) % 10]!.id, hazardType: hazard, riskLevel: risk,
-    detectedAt: T(hour, min, day), temperature: hazard === "Fire / Smoke" ? 58 + (i % 9) : 33 + (i % 6),
-    smokeLevel: hazard === "Fire / Smoke" || hazard === "Smoke" ? "High" : "Normal",
-    gasLevel: hazard === "Gas Leak" ? "High" : "Normal", flameDetected: hazard === "Fire / Smoke" && i % 2 === 0,
-    alertStatus: "Acknowledged", responseStatus: "Resolved", receivedAt: ack, respondingAt: new Date(new Date(ack).getTime() + 90000).toISOString(), resolvedAt: res, responseTime: rt,
+    id: `PRISM-${String(n).padStart(4, "0")}`,
+    householdId: households[(i * 3) % 10]!.id,
+    detectedHazards: profile.detectedHazards,
+    riskLevel: profile.riskLevel,
+    detectedAt: T(hour, min, day),
+    temperature: profile.temperature + (i % 3) * 0.4,
+    smokeLevel: profile.smokeLevel,
+    gasLevel: profile.gasLevel,
+    flameDetected: profile.flameDetected,
+    alertStatus: "Acknowledged",
+    responseStatus: "Resolved",
+    receivedAt: ack,
+    respondingAt: new Date(new Date(ack).getTime() + 90000).toISOString(),
+    resolvedAt: res,
+    responseTime: rt,
     outcome: outcomes[i % outcomes.length]!,
   });
-}).slice(0, 24).filter((_, i) => i < 24);
+});
 
 export const initialIncidents: Incident[] = [...active, ...history];

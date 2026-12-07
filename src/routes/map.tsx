@@ -2,9 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { isInScope } from "@/lib/geo-scope";
 import { useIncidents, households, getDevice, useHydrants, hydrantTone } from "@/lib/store";
+import { getIncidentHazards } from "@/lib/hazards";
 import { meta } from "@/lib/meta";
 import { IncidentMap, type MapMarker } from "@/components/prism/IncidentMap";
 import { IncidentPopup, HouseholdPopup } from "@/components/prism/IncidentPopup";
+import { HazardList } from "@/components/prism/HazardBadges";
 import { Panel, Status, toneOf, inputCls, PageHeader, DemoNote } from "@/components/prism/ui";
 
 export const Route = createFileRoute("/map")({
@@ -31,7 +33,7 @@ function MapPage() {
       return { id: h.id, lat: h.latitude, lng: h.longitude, kind: "household" as const, label: h.address, tone: d.status === "Offline" ? "offline" as const : toneOf(d.sensorStatus) };
     }) : []),
     ...(showHY || focus ? hydrants.filter((h) => showHY || h.id === focus).map((h) => ({ id: h.id, lat: h.latitude, lng: h.longitude, kind: "hydrant" as const, label: `${h.id} — ${h.location}`, tone: hydrantTone(h.operationalStatus) })) : []),
-    ...active.filter((i) => isInScope(i.latitude, i.longitude)).map((i) => ({ id: i.id, lat: i.latitude, lng: i.longitude, kind: "incident" as const, label: i.id, tone: toneOf(i.riskLevel) })),
+    ...active.filter((i) => isInScope(i.latitude, i.longitude)).map((i) => ({ id: i.id, lat: i.latitude, lng: i.longitude, kind: "incident" as const, label: `${i.id} (${i.riskLevel})`, tone: toneOf(i.riskLevel) })),
   ];
 
   const popup = (id: string) => {
@@ -66,14 +68,15 @@ function MapPage() {
           </label>
         </div>} />
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-        <Panel><IncidentMap className="h-[640px]" markers={markers} selected={sel} onSelect={setSel} renderPopup={popup} /></Panel>
+        <Panel className="flex flex-col" bodyClass="flex flex-1 flex-col"><IncidentMap className="h-[640px] w-full xl:h-auto xl:min-h-[640px] xl:flex-1" markers={markers} selected={sel} onSelect={setSel} renderPopup={popup} /></Panel>
         <Panel title="Locations" bodyClass="max-h-[640px] divide-y divide-border overflow-y-auto">
-          {[...active.map((i) => ({ id: i.id, a: i.id, b: households.find((h) => h.id === i.householdId)!.address, t: i.riskLevel })),
-            ...matchHH.map((h) => ({ id: h.id, a: h.homeownerName, b: h.address, t: getDevice(h.deviceId)!.status === "Offline" ? "Offline" : "Normal" })),
-            ...(showHY ? hydrants.filter((h) => !s || [h.id, h.location].some((v) => v.toLowerCase().includes(s))).map((h) => ({ id: h.id, a: h.id, b: h.location, t: h.operationalStatus })) : [])].map((r) => (
+          {[...active.map((i) => ({ id: i.id, a: i.id, b: households.find((h) => h.id === i.householdId)!.address, t: i.riskLevel, hazards: getIncidentHazards(i) })),
+            ...matchHH.map((h) => ({ id: h.id, a: h.homeownerName, b: h.address, t: getDevice(h.deviceId)!.status === "Offline" ? "Offline" : "Normal", hazards: null })),
+            ...(showHY ? hydrants.filter((h) => !s || [h.id, h.location].some((v) => v.toLowerCase().includes(s))).map((h) => ({ id: h.id, a: h.id, b: h.location, t: h.operationalStatus, hazards: null })) : [])].map((r) => (
             <button key={r.id} onClick={() => setSel(r.id)} className={"block w-full border-l-2 px-4 py-3 text-left text-sm transition-colors hover:bg-muted/50 " + (sel === r.id ? "border-l-primary bg-accent/60" : "border-l-transparent")}>
               <div className="flex items-center justify-between gap-2"><span className="font-medium text-foreground">{r.a}</span><Status value={r.t} /></div>
               <div className="mt-0.5 text-xs text-muted-foreground">{r.b}</div>
+              {r.hazards && <div className="mt-1.5"><HazardList hazards={r.hazards} compact /></div>}
             </button>
           ))}
         </Panel>

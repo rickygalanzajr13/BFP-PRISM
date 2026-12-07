@@ -2,11 +2,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useIncidents, useHousehold, getPrimaryContact, accessibilitySummary, markReceived, markResponding, markResolved, useHydrants, nearestHydrants, hydrantTone, usePowerEvents } from "@/lib/store";
+import { getIncidentHazards } from "@/lib/hazards";
 import { powerContextForIncident, batteryConditionLabel, fmtVoltage } from "@/lib/power";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { fmtDate, fmtTime, fmtDuration } from "@/lib/format";
 import { RESPONSE_STEPS } from "@/lib/types";
 import { IncidentMap } from "@/components/prism/IncidentMap";
+import { HazardList } from "@/components/prism/HazardBadges";
 import { Panel, Field, Status, toneOf, btnPrimaryCls, DemoNote } from "@/components/prism/ui";
 import { cn } from "@/lib/utils";
 import { TagChip } from "@/components/prism/HouseholdContacts";
@@ -51,26 +53,32 @@ function IncidentDetail() {
   const near = nearestHydrants(hydrants, h.latitude, h.longitude);
   const power = powerContextForIncident(powerEvents, i);
   const step = RESPONSE_STEPS.indexOf(i.responseStatus);
-  const crit = i.riskLevel === "Critical";
+  const hazards = getIncidentHazards(i);
+  const headerAccent =
+    i.riskLevel === "Critical" ? "border-l-critical" : i.riskLevel === "Warning" ? "border-l-warning" : "border-l-normal";
   const stamps = [i.detectedAt, i.receivedAt, i.respondingAt, i.resolvedAt];
 
   return (
     <div className="space-y-5">
-      <div className={cn("rounded-xl border border-border border-l-4 bg-card px-5 py-4 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]", crit ? "border-l-critical" : "border-l-warning")}>
+      <div className={cn("rounded-xl border border-border border-l-4 bg-card px-5 py-4 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]", headerAccent)}>
         <div className="text-xs text-muted-foreground"><Link to={i.responseStatus === "Resolved" ? "/history" : "/incidents"} className="font-medium text-primary hover:underline">{i.responseStatus === "Resolved" ? "Incident History" : "Active Incidents"}</Link> / {i.id}</div>
         <h1 className="mt-1.5 text-xl font-bold tracking-tight text-foreground">INCIDENT #{i.id}</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-          <Status value={i.riskLevel} strong /><span className="font-medium text-foreground">{i.hazardType} Detected</span>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <Status value={i.riskLevel} strong />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Detected Hazards:</span>
+            <HazardList hazards={hazards} compact />
+          </div>
           <span className="text-muted-foreground">Detected: {fmtDate(i.detectedAt)} — {fmtTime(i.detectedAt)}</span>
         </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
-        <Panel title="Location">
-          <IncidentMap className="h-[360px]" selected={i.id} onSelect={() => {}}
+        <Panel title="Location" className="flex flex-col" bodyClass="flex flex-1 flex-col">
+          <IncidentMap className="h-[360px] w-full lg:h-auto lg:min-h-[360px] lg:flex-1" selected={i.id} onSelect={() => {}}
             markers={[
-              { id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident", label: i.id },
-              ...near.map(({ h: hy, d }) => ({ id: hy.id, lat: hy.latitude, lng: hy.longitude, tone: hydrantTone(hy.operationalStatus), kind: "hydrant" as const, label: hy.id })),
+              { id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident", label: `${i.id} (${i.riskLevel})` },
+              ...near.map(({ h: hy }) => ({ id: hy.id, lat: hy.latitude, lng: hy.longitude, tone: hydrantTone(hy.operationalStatus), kind: "hydrant" as const, label: hy.id })),
             ]}
             renderPopup={(mid) => {
               if (mid === i.id) return <div><b>{h.address}</b><div className="text-xs text-muted-foreground">{h.landmark}</div><div className="mt-1 text-xs">{i.latitude.toFixed(4)}, {i.longitude.toFixed(4)}</div></div>;
@@ -86,9 +94,9 @@ function IncidentDetail() {
             <Field label="Primary Contact" value={primary?.contactNumber ? <a href={`tel:${primary.contactNumber.replace(/\s/g, "")}`} className="font-medium text-primary hover:underline">{primary.contactNumber}</a> : "—"} emphasis />
             <div className="col-span-2"><Field label="Exact Address" value={`${h.address}, ${h.barangay}`} emphasis /></div>
             <div className="col-span-2"><Field label="Nearest Landmark" value={h.landmark} /></div>
+            <div className="col-span-2"><Field label="Detected Hazards (Sensor Findings)" value={<HazardList hazards={hazards} showSensor />} /></div>
+            <Field label="Risk Classification" value={<Status value={i.riskLevel} strong />} />
             <Field label="Device" value={i.deviceId} />
-            <Field label="Hazard Type" value={i.hazardType} />
-            <Field label="Risk Level" value={<Status value={i.riskLevel} strong />} />
             <Field label="Alert Status" value={<Status value={i.alertStatus} />} />
             <Field label="Response Status" value={i.responseStatus} />
             <Field label="Incident Outcome" value={<Status value={i.outcome} />} />
@@ -170,14 +178,22 @@ function IncidentDetail() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title={`Sensor Information — ${i.deviceId}`}>
           <dl className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
-            {[["Temperature", `${i.temperature.toFixed(1)}°C`, i.temperature > 55 ? "critical" : i.temperature > 40 ? "warning" : "normal"],
-              ["Smoke", i.smokeLevel.toUpperCase(), i.smokeLevel === "High" ? "critical" : i.smokeLevel === "Elevated" ? "warning" : "normal"],
-              ["Gas", i.gasLevel.toUpperCase(), i.gasLevel === "High" ? "critical" : i.gasLevel === "Elevated" ? "warning" : "normal"],
-              ["Flame", i.flameDetected ? "DETECTED" : "NONE", i.flameDetected ? "critical" : "normal"]].map(([l, v, t]) => (
-              <div key={l} className="px-4 py-4"><dt className="text-xs font-medium text-muted-foreground">{l}</dt>
-                <dd className={cn("mt-1.5 text-base font-bold", t === "critical" ? "text-critical" : t === "warning" ? "text-warning-foreground" : "text-foreground")}>{v}</dd></div>
+            {[
+              ["Temperature", "DHT22", `${i.temperature.toFixed(1)}°C`, i.temperature > 55 ? "critical" : i.temperature > 40 ? "warning" : "normal"],
+              ["Smoke", "MQ-2", i.smokeLevel.toUpperCase(), i.smokeLevel === "High" ? "critical" : i.smokeLevel === "Elevated" ? "warning" : "normal"],
+              ["Combustible Gas", "MQ-2", i.gasLevel.toUpperCase(), i.gasLevel === "High" ? "critical" : i.gasLevel === "Elevated" ? "warning" : "normal"],
+              ["Visible Flame", "IR Flame", i.flameDetected ? "DETECTED" : "NONE", i.flameDetected ? "critical" : "normal"],
+            ].map(([l, sensor, v, t]) => (
+              <div key={l} className="px-4 py-4">
+                <dt className="text-xs font-medium text-muted-foreground">{l}</dt>
+                <div className="text-[11px] text-muted-foreground/80">{sensor}</div>
+                <dd className={cn("mt-1.5 text-base font-bold", t === "critical" ? "text-critical" : t === "warning" ? "text-warning-foreground" : "text-normal")}>{v}</dd>
+              </div>
             ))}
           </dl>
+          <p className="border-t border-border bg-muted/25 px-4 py-2.5 text-xs text-muted-foreground">
+            Detected hazards show which sensors triggered; risk classification reflects the system's threshold-based condition assessment.
+          </p>
         </Panel>
         <Panel title="Response Status">
           <div className="p-5">
