@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useIncidents } from "@/lib/store";
 import bfpLogo from "@/assets/bfp-logo.png";
+import { PrismAssistant } from "./assistant/PrismAssistant";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -218,8 +219,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1480px] flex-1 p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1480px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24">{children}</main>
       </div>
+      <PrismAssistant />
     </div>
   );
 }

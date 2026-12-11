@@ -191,6 +191,27 @@ The following enhancements are proposed for future development. They are not con
 
 ---
 
+## Berong Bumbero (AI chatbot)
+
+A floating "Ask Berong" assistant that explains the dashboard and answers read-only questions about the records on screen, using the Gemini API through a server function.
+
+### Setup
+1. Create an API key at https://aistudio.google.com/apikey.
+2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`. `.env` is git-ignored; never commit it or use a `VITE_` prefix.
+3. Restart the dev server (`npm run dev`). The chat header shows **Available** once the key and model are accepted.
+
+On a hosted deployment, set `GEMINI_API_KEY` as a server secret instead. `GEMINI_MODEL` optionally overrides the default (`gemini-3.5-flash-lite`).
+
+### What is sent to Google
+The question, recent chat messages and a summary of incidents, devices and hydrants. Homeowner names, addresses, contact numbers and accessibility tags are not included, but anything a user types is sent as written.
+
+### Limits
+- The dashboard has no login yet, so the chat endpoint is open to anyone who can reach the app. It is capped at 15 requests per minute per server process. Add authentication before any public deployment.
+- Records come from the browser's demo store. When the Node/SQLite backend exists, build the summary on the server from the database.
+- Code: `src/lib/assistant/` (server, prompt, data summary) and `src/components/prism/assistant/` (UI).
+
+---
+
 ## System Architecture and Deployment
 
 The planned deployment uses a locally hosted backend and database at the BFP Commonwealth Fire Substation.

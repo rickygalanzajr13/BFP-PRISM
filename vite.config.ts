@@ -5,6 +5,15 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
+
+// Make server-only GEMINI_* values from .env available to server code in `vite dev` / `vite preview`.
+// They are not VITE_-prefixed, so they are never injected into the browser bundle.
+for (const [name, value] of Object.entries(
+  loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd(), "GEMINI_"),
+)) {
+  process.env[name] ??= value;
+}
 
 export default defineConfig({
   tanstackStart: {
