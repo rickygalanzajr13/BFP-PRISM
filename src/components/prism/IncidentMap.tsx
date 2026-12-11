@@ -4,13 +4,16 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { Tone } from "./ui";
 
-export interface MapMarker { id: string; lat: number; lng: number; tone: Tone; kind: "incident" | "household" | "hydrant"; label: string }
+export interface MapMarker { id: string; lat: number; lng: number; tone: Tone; kind: "incident" | "household" | "hydrant" | "station" | "vehicle"; label: string }
 
 const GisMap = lazy(() => import("./GisMap"));
 
 export function IncidentMap(props: {
   markers: MapMarker[]; selected: string | null; onSelect: (id: string | null) => void;
   renderPopup: (id: string) => ReactNode; className?: string;
+  /** Driving route as [lat, lng] pairs. The map fits to it when it first appears. */
+  route?: [number, number][] | undefined;
+  showLegend?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);

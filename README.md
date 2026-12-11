@@ -212,6 +212,26 @@ The question, recent chat messages and a summary of incidents, devices and hydra
 
 ---
 
+## Incident Navigation and Simulated Tracking
+
+Each incident page shows the driving route from the substation (14.6963999, 121.0771251) to the household, with distance, estimated time and directions. While an incident is **Responding**, **Track Response Team** opens a tracking view with a moving vehicle.
+
+**No actual GPS tracking is implemented.** The vehicle position is simulated, labelled `SIMULATED GPS`, and the response units are demonstration records. Simulated movement never changes the incident status.
+
+* **Routing:** OSRM, using the public demo server unless `OSRM_URL` is set. Only the start and destination coordinates are sent. Use a self-hosted OSRM for real deployment.
+* **Sessions:** one per incident, held in server memory and polled once a second. They are cleared when the server restarts.
+* **Access control:** the application has no sign-in, and incident status is held in the browser, so the server cannot enforce who may track or confirm that an incident is Responding.
+
+### Future GPS device or Android app
+
+`POST /api/tracking/locations` with `Authorization: Bearer <TRACKING_INGEST_TOKEN>`:
+
+```json
+{ "incidentId": "PRISM-0025", "vehicleId": "DEMO-FT-01", "latitude": 14.7, "longitude": 121.087, "timestamp": "2026-12-11T08:00:00Z", "speed": 24, "heading": 90 }
+```
+
+`speed` (km/h) and `heading` (degrees) are optional. The endpoint is disabled unless the token is set. Accepted positions are marked `device`, kept in server memory and **not yet shown on the dashboard**. Keep the server on the station's local network and do not expose it to the public internet.
+
 ## System Architecture and Deployment
 
 The planned deployment uses a locally hosted backend and database at the BFP Commonwealth Fire Substation.

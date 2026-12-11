@@ -2,7 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef, type ReactNode } from "react";
-import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, GeoJSON, Polyline, useMap } from "react-leaflet";
 import type { GeoJsonObject } from "geojson";
 import type { Tone } from "./ui";
 import type { MapMarker } from "./IncidentMap";
@@ -10,6 +10,7 @@ import type { MapMarker } from "./IncidentMap";
 // For visualization only; not official cadastral/survey data.
 import brgyBoundary from "@/data/barangay-commonwealth-boundary.json";
 import { isInScope } from "@/lib/geo-scope";
+import { fireTruckSvg } from "./fire-truck-icon";
 
 const QC_GEOJSON = brgyBoundary as unknown as GeoJsonObject;
 export const QC_BOUNDS = L.geoJSON(QC_GEOJSON).getBounds();
@@ -25,7 +26,15 @@ const DROPLET_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height
 const ALERT_GLYPH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg>`;
 const CHECK_GLYPH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
 
+const STATION_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>`;
+
 function icon(m: MapMarker, selected: boolean) {
+  if (m.kind === "station") {
+    return L.divIcon({ className: "", html: `<span class="flex size-8 items-center justify-center rounded-lg border-2 border-white bg-[#0f2a52] text-white shadow-md">${STATION_SVG}</span>`, iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16] });
+  }
+  if (m.kind === "vehicle") {
+    return L.divIcon({ className: "", html: `<span class="relative flex size-10 items-center justify-center rounded-full border-2 border-white bg-[#0f2a52] text-white shadow-lg ring-4 ring-primary/35">${fireTruckSvg(28)}<span class="absolute -bottom-4 whitespace-nowrap rounded bg-slate-900 px-1 text-[9px] font-bold leading-4 text-white">SIMULATED GPS</span></span>`, iconSize: [40, 40], iconAnchor: [20, 20], popupAnchor: [0, -20] });
+  }
   if (m.kind === "hydrant") {
     const cls = `block size-[18px] drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] ${stroke[m.tone]} ${selected ? "rounded-full ring-2 ring-foreground" : ""}`;
     return L.divIcon({ className: "", html: `<span class="${cls}">${DROPLET_SVG}</span>`, iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -9] });
@@ -47,6 +56,8 @@ function icon(m: MapMarker, selected: boolean) {
 }
 
 function markerZIndex(m: MapMarker) {
+  if (m.kind === "vehicle") return 1600;
+  if (m.kind === "station") return 700;
   if (m.kind !== "incident") return 0;
   if (m.tone === "critical") return 1200;
   if (m.tone === "warning") return 1000;
@@ -81,9 +92,25 @@ function MapSizeSync({ containerRef }: { containerRef: React.RefObject<HTMLDivEl
   return null;
 }
 
-export default function GisMap({ markers, selected, onSelect, renderPopup, className }: {
+// Fit once per route (identified by its end), so a shrinking route during tracking does not move the map.
+function FitRoute({ route }: { route: [number, number][] }) {
+  const map = useMap();
+  const end = String(route[route.length - 1]);
+  useEffect(() => {
+    // Wait for the container to reach its final size (the tracking dialog animates open).
+    const t = setTimeout(() => {
+      map.invalidateSize();
+      map.fitBounds(L.latLngBounds(route), { padding: [48, 48], maxZoom: 17 });
+    }, 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, end]);
+  return null;
+}
+
+export default function GisMap({ markers, selected, onSelect, renderPopup, className, route, showLegend = true }: {
   markers: MapMarker[]; selected: string | null; onSelect: (id: string | null) => void;
-  renderPopup: (id: string) => ReactNode; className?: string;
+  renderPopup: (id: string) => ReactNode; className?: string; route?: [number, number][] | undefined; showLegend?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -104,7 +131,8 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
-  const inQC = markers.filter((m) => isInScope(m.lat, m.lng));
+  // The substation and a responding vehicle are always drawn, even if a road leaves the barangay.
+  const inQC = markers.filter((m) => m.kind === "station" || m.kind === "vehicle" || isInScope(m.lat, m.lng));
   const btn = "block h-8 w-full px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50";
   return (
     <div ref={containerRef} className={"relative isolate flex flex-col " + (className ?? "")}>
@@ -115,15 +143,26 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <GeoJSON data={QC_GEOJSON} interactive={false}
           style={{ color: "#475569", weight: 2, opacity: 0.8, fillColor: "#64748b", fillOpacity: 0.04, dashArray: "6 4" }} />
+        {route && route.length > 1 && (
+          <>
+            <Polyline positions={route} pathOptions={{ color: "#ffffff", weight: 9, opacity: 0.9 }} interactive={false} />
+            <Polyline positions={route} pathOptions={{ color: "#2563eb", weight: 5 }} interactive={false} />
+            <FitRoute route={route} />
+          </>
+        )}
         {inQC.map((m) => (
           <PrismMarker key={m.id} m={m} selected={selected === m.id} onSelect={onSelect}>{renderPopup(m.id)}</PrismMarker>
         ))}
       </MapContainer>
       <div className="absolute right-3 top-3 z-[1000] w-40 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card/95 shadow-sm backdrop-blur-xs">
         <button className={btn} onClick={reset}>Reset view</button>
-        <button className={btn} onClick={() => fit(incidents)} disabled={incidents.length === 0}>Fit active incidents</button>
+        {route ? (
+          <button className={btn} onClick={() => mapRef.current?.fitBounds(L.latLngBounds(route), { padding: [48, 48], maxZoom: 17 })}>Fit route</button>
+        ) : (
+          <button className={btn} onClick={() => fit(incidents)} disabled={incidents.length === 0}>Fit active incidents</button>
+        )}
       </div>
-      <MapLegend />
+      {showLegend && <MapLegend />}
     </div>
   );
 }

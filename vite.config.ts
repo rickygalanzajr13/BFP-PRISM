@@ -7,10 +7,10 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from "vite";
 
-// Make server-only GEMINI_* values from .env available to server code in `vite dev` / `vite preview`.
+// Make server-only GEMINI_*, TRACKING_* and OSRM_* values from .env available to server code in `vite dev` / `vite preview`.
 // They are not VITE_-prefixed, so they are never injected into the browser bundle.
 for (const [name, value] of Object.entries(
-  loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd(), "GEMINI_"),
+  loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd(), ["GEMINI_", "TRACKING_", "OSRM_"]),
 )) {
   process.env[name] ??= value;
 }

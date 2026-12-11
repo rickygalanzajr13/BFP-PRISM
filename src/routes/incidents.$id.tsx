@@ -1,6 +1,7 @@
 // src/routes/incidents.$id.tsx  (full file)
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Navigation } from "lucide-react";
 import { useIncidents, useHousehold, getPrimaryContact, accessibilitySummary, markReceived, markResponding, markResolved, useHydrants, nearestHydrants, hydrantTone, usePowerEvents } from "@/lib/store";
 import { getIncidentHazards } from "@/lib/hazards";
 import { powerContextForIncident, batteryConditionLabel, fmtVoltage } from "@/lib/power";
@@ -12,6 +13,10 @@ import { HazardList } from "@/components/prism/HazardBadges";
 import { Panel, Field, Status, toneOf, btnPrimaryCls, DemoNote } from "@/components/prism/ui";
 import { cn } from "@/lib/utils";
 import { TagChip } from "@/components/prism/HouseholdContacts";
+import { RouteDirections, RouteSummary, useIncidentRoute } from "@/components/prism/IncidentNavigation";
+import { TrackingDialog } from "@/components/prism/TrackingDialog";
+import { STATION } from "@/lib/tracking/station";
+import { endTracking } from "@/lib/tracking/tracking.functions";
 
 export const Route = createFileRoute("/incidents/$id")({
   head: ({ params }) => ({
@@ -46,6 +51,14 @@ function IncidentDetail() {
   const h = useHousehold(i?.householdId ?? "");
   const hydrants = useHydrants();
   const powerEvents = usePowerEvents();
+  const { result: routeResult, retry: retryRoute } = useIncidentRoute(id);
+  const [trackingOpen, setTrackingOpen] = useState(false);
+  const responding = i?.responseStatus === "Responding";
+  const resolved = i?.responseStatus === "Resolved";
+  // A resolved incident keeps no tracking session.
+  useEffect(() => {
+    if (resolved) void endTracking({ data: { incidentId: id } }).catch(() => undefined);
+  }, [resolved, id]);
   if (!i || !h) return <div className="py-16 text-center text-sm">Incident {id} not found. <Link to="/incidents" className="font-medium text-primary hover:underline">Back to Active Incidents</Link></div>;
   const primary = getPrimaryContact(h);
   const access = accessibilitySummary(h);
@@ -57,12 +70,23 @@ function IncidentDetail() {
   const headerAccent =
     i.riskLevel === "Critical" ? "border-l-critical" : i.riskLevel === "Warning" ? "border-l-warning" : "border-l-normal";
   const stamps = [i.detectedAt, i.receivedAt, i.respondingAt, i.resolvedAt];
+  const route = routeResult?.ok ? routeResult.route : null;
 
   return (
     <div className="space-y-5">
       <div className={cn("rounded-xl border border-border border-l-4 bg-card px-5 py-4 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]", headerAccent)}>
         <div className="text-xs text-muted-foreground"><Link to={i.responseStatus === "Resolved" ? "/history" : "/incidents"} className="font-medium text-primary hover:underline">{i.responseStatus === "Resolved" ? "Incident History" : "Active Incidents"}</Link> / {i.id}</div>
-        <h1 className="mt-1.5 text-xl font-bold tracking-tight text-foreground">INCIDENT #{i.id}</h1>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">INCIDENT #{i.id}</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">Response status: <b className="font-semibold text-foreground">{i.responseStatus}</b></p>
+          </div>
+          {responding && (
+            <button className={cn(btnPrimaryCls, "h-11 w-full sm:h-10 sm:w-auto")} onClick={() => setTrackingOpen(true)}>
+              <Navigation className="size-4" aria-hidden="true" />Track Response Team
+            </button>
+          )}
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <Status value={i.riskLevel} strong />
           <div className="flex flex-wrap items-center gap-2">
@@ -74,19 +98,23 @@ function IncidentDetail() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_420px]">
-        <Panel title="Location" className="flex flex-col" bodyClass="flex flex-1 flex-col">
-          <IncidentMap className="h-[360px] w-full lg:h-auto lg:min-h-[360px] lg:flex-1" selected={i.id} onSelect={() => {}}
+        <Panel title="Route to Incident" className="flex flex-col" bodyClass="flex flex-1 flex-col">
+          <RouteSummary result={routeResult} retry={retryRoute} destination={`${h.address}, ${h.barangay}`} />
+          <IncidentMap className="h-[420px] w-full lg:h-auto lg:min-h-[460px] lg:flex-1" selected={null} onSelect={() => {}} route={route?.points}
             markers={[
-              { id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident", label: `${i.id} (${i.riskLevel})` },
+              { id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident", label: `Destination: ${h.address} — ${i.id} (${i.riskLevel})` },
+              { id: "station", lat: STATION.latitude, lng: STATION.longitude, tone: "normal", kind: "station", label: `Origin: ${STATION.name}` },
               ...near.map(({ h: hy }) => ({ id: hy.id, lat: hy.latitude, lng: hy.longitude, tone: hydrantTone(hy.operationalStatus), kind: "hydrant" as const, label: hy.id })),
             ]}
             renderPopup={(mid) => {
+              if (mid === "station") return <b>{STATION.name}</b>;
               if (mid === i.id) return <div><b>{h.address}</b><div className="text-xs text-muted-foreground">{h.landmark}</div><div className="mt-1 text-xs">{i.latitude.toFixed(4)}, {i.longitude.toFixed(4)}</div></div>;
               const entry = near.find((x) => x.h.id === mid);
               if (!entry) return null;
               const hy = entry.h;
               return <div><b>{hy.id}</b><div className="text-xs">{hy.location}</div><div className="mt-1 text-xs">{entry.d < 1000 ? `${Math.round(entry.d)} m` : `${(entry.d / 1000).toFixed(2)} km`} from the household · {hy.recordedStatus}</div></div>;
             }} />
+          <RouteDirections result={routeResult} />
         </Panel>
         <Panel title="Immediate Incident Information">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 p-5">
@@ -218,6 +246,9 @@ function IncidentDetail() {
         </Panel>
       </div>
       <DemoNote />
+      {responding && (
+        <TrackingDialog open={trackingOpen} onOpenChange={setTrackingOpen} incidentId={i.id} responseStatus={i.responseStatus} address={`${h.address}, ${h.barangay}`} route={route} tone={toneOf(i.riskLevel)} />
+      )}
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent className="rounded-xl">
           <AlertDialogHeader>

@@ -20,6 +20,7 @@ import { Route as HouseholdsIndexRouteImport } from './routes/households.index'
 import { Route as HouseholdsIdRouteImport } from './routes/households.$id'
 import { Route as IncidentsIndexRouteImport } from './routes/incidents.index'
 import { Route as IncidentsIdRouteImport } from './routes/incidents.$id'
+import { Route as ApiTrackingLocationsRouteImport } from './routes/api/tracking.locations'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const IncidentsIdRoute = IncidentsIdRouteImport.update({
   path: '/incidents/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTrackingLocationsRoute = ApiTrackingLocationsRouteImport.update({
+  id: '/api/tracking/locations',
+  path: '/api/tracking/locations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/incidents/$id': typeof IncidentsIdRoute
   '/households/': typeof HouseholdsIndexRoute
   '/incidents/': typeof IncidentsIndexRoute
+  '/api/tracking/locations': typeof ApiTrackingLocationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/incidents/$id': typeof IncidentsIdRoute
   '/households': typeof HouseholdsIndexRoute
   '/incidents': typeof IncidentsIndexRoute
+  '/api/tracking/locations': typeof ApiTrackingLocationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/incidents/$id': typeof IncidentsIdRoute
   '/households/': typeof HouseholdsIndexRoute
   '/incidents/': typeof IncidentsIndexRoute
+  '/api/tracking/locations': typeof ApiTrackingLocationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/incidents/$id'
     | '/households/'
     | '/incidents/'
+    | '/api/tracking/locations'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/incidents/$id'
     | '/households'
     | '/incidents'
+    | '/api/tracking/locations'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/incidents/$id'
     | '/households/'
     | '/incidents/'
+    | '/api/tracking/locations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   IncidentsIdRoute: typeof IncidentsIdRoute
   HouseholdsIndexRoute: typeof HouseholdsIndexRoute
   IncidentsIndexRoute: typeof IncidentsIndexRoute
+  ApiTrackingLocationsRoute: typeof ApiTrackingLocationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IncidentsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tracking/locations': {
+      id: '/api/tracking/locations'
+      path: '/api/tracking/locations'
+      fullPath: '/api/tracking/locations'
+      preLoaderRoute: typeof ApiTrackingLocationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   IncidentsIdRoute: IncidentsIdRoute,
   HouseholdsIndexRoute: HouseholdsIndexRoute,
   IncidentsIndexRoute: IncidentsIndexRoute,
+  ApiTrackingLocationsRoute: ApiTrackingLocationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

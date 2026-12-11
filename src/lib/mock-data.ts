@@ -186,3 +186,10 @@ const history: Incident[] = Array.from({ length: 24 }, (_, i) => {
 });
 
 export const initialIncidents: Incident[] = [...active, ...history];
+
+// Demonstration response units for simulated tracking. Not real BFP vehicles, plates or teams.
+export const demoResponseUnits = [
+  { id: "DEMO-FT-01", team: "Demo Team Alpha" },
+  { id: "DEMO-FT-02", team: "Demo Team Bravo" },
+  { id: "DEMO-FT-03", team: "Demo Team Charlie" },
+];
