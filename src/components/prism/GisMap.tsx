@@ -92,31 +92,58 @@ function MapSizeSync({ containerRef }: { containerRef: React.RefObject<HTMLDivEl
   return null;
 }
 
-// Fit once per route (identified by its end), so a shrinking route during tracking does not move the map.
-function FitRoute({ route }: { route: [number, number][] }) {
-  const map = useMap();
-  const end = String(route[route.length - 1]);
+// --- Route camera (incident page and response tracking only) ---
+// Maps without a route keep the barangay view, limits and controls defined below.
+const ROUTE_MIN_ZOOM = 13; // one step wider than the general map, so a route fits on a phone
+
+/** Frame the route and its end markers, leaving room for the controls and legend. */
+function frameRoute(map: L.Map, container: HTMLElement, points: [number, number][], animate: boolean) {
+  const overlayHeight = (name: string) => container.querySelector<HTMLElement>(`[data-map-overlay="${name}"]`)?.offsetHeight ?? 0;
+  const area = L.latLngBounds(points);
+  map.invalidateSize();
+  map.setMinZoom(ROUTE_MIN_ZOOM);
+  // Same barangay limit as the general map, widened only where the route itself reaches further.
+  map.setMaxBounds(L.latLngBounds(QC_MAX_BOUNDS.getSouthWest(), QC_MAX_BOUNDS.getNorthEast()).extend(area.pad(0.5)));
+  map.fitBounds(area, {
+    paddingTopLeft: [36, overlayHeight("controls") + 24],
+    paddingBottomRight: [36, overlayHeight("legend") + 48],
+    maxZoom: 17,
+    animate,
+  });
+}
+
+/** Refit only when `frameKey` changes. Position updates alone never move the camera. */
+function RouteCamera({ frameKey, frame }: { frameKey: string; frame: (animate: boolean) => void }) {
+  const latest = useRef(frame);
+  useEffect(() => {
+    latest.current = frame;
+  });
   useEffect(() => {
     // Wait for the container to reach its final size (the tracking dialog animates open).
-    const t = setTimeout(() => {
-      map.invalidateSize();
-      map.fitBounds(L.latLngBounds(route), { padding: [48, 48], maxZoom: 17 });
-    }, 250);
+    const t = setTimeout(() => latest.current(false), 250);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, end]);
+  }, [frameKey]);
   return null;
 }
 
-export default function GisMap({ markers, selected, onSelect, renderPopup, className, route, showLegend = true }: {
+export default function GisMap({ markers, selected, onSelect, renderPopup, className, route, frameKey, showLegend = true }: {
   markers: MapMarker[]; selected: string | null; onSelect: (id: string | null) => void;
-  renderPopup: (id: string) => ReactNode; className?: string; route?: [number, number][] | undefined; showLegend?: boolean;
+  renderPopup: (id: string) => ReactNode; className?: string; route?: [number, number][] | undefined; frameKey?: string | null | undefined; showLegend?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const incidents = markers.filter((m) => m.kind === "incident");
 
-  const reset = () => mapRef.current?.fitBounds(QC_BOUNDS, { padding: [24, 24] });
+  // What a route view must show: the route, destination and vehicle (or the substation before departure).
+  const framed = (): [number, number][] => {
+    const moving = markers.some((m) => m.kind === "vehicle");
+    const ends = markers.filter((m) => m.kind === "incident" || m.kind === "vehicle" || (m.kind === "station" && !moving));
+    return [...(route ?? []), ...ends.map((m) => [m.lat, m.lng] as [number, number])];
+  };
+  const frame = (animate: boolean) => {
+    if (route && mapRef.current && containerRef.current) frameRoute(mapRef.current, containerRef.current, framed(), animate);
+  };
+  const reset = () => (route ? frame(true) : mapRef.current?.fitBounds(QC_BOUNDS, { padding: [24, 24] }));
   const fit = (list: MapMarker[]) => {
     const map = mapRef.current; if (!map) return;
     if (list.length === 0) { reset(); return; }
@@ -147,17 +174,17 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
           <>
             <Polyline positions={route} pathOptions={{ color: "#ffffff", weight: 9, opacity: 0.9 }} interactive={false} />
             <Polyline positions={route} pathOptions={{ color: "#2563eb", weight: 5 }} interactive={false} />
-            <FitRoute route={route} />
+            {frameKey !== null && <RouteCamera frameKey={frameKey ?? String(route[route.length - 1])} frame={frame} />}
           </>
         )}
         {inQC.map((m) => (
           <PrismMarker key={m.id} m={m} selected={selected === m.id} onSelect={onSelect}>{renderPopup(m.id)}</PrismMarker>
         ))}
       </MapContainer>
-      <div className="absolute right-3 top-3 z-[1000] w-40 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card/95 shadow-sm backdrop-blur-xs">
+      <div data-map-overlay="controls" className="absolute right-3 top-3 z-[1000] w-40 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card/95 shadow-sm backdrop-blur-xs">
         <button className={btn} onClick={reset}>Reset view</button>
         {route ? (
-          <button className={btn} onClick={() => mapRef.current?.fitBounds(L.latLngBounds(route), { padding: [48, 48], maxZoom: 17 })}>Fit route</button>
+          <button className={btn} onClick={() => frame(true)}>Fit route</button>
         ) : (
           <button className={btn} onClick={() => fit(incidents)} disabled={incidents.length === 0}>Fit active incidents</button>
         )}
@@ -169,7 +196,7 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
 
 export function MapLegend() {
   return (
-    <div className="absolute bottom-6 left-3 right-3 z-[1000] flex max-w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-xs">
+    <div data-map-overlay="legend" className="absolute bottom-6 left-3 right-3 z-[1000] flex max-w-fit flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur-xs">
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-critical" />Critical</span>
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-warning" />Warning</span>
       <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-normal" />Normal</span>

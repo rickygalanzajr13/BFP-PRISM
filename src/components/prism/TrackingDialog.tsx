@@ -122,6 +122,8 @@ export function TrackingDialog({ open, onOpenChange, incidentId, responseStatus,
             <IncidentMap
               className="h-[55%] min-h-[300px] w-full shrink-0 lg:h-full lg:flex-1 lg:shrink"
               route={along.ahead.length > 1 ? along.ahead : route.points}
+              // Frame once when the status arrives, then again only on start or reset.
+              frameKey={status ? (session ? "tracking" : "planned") : null}
               showLegend={false}
               selected={null}
               onSelect={() => {}}

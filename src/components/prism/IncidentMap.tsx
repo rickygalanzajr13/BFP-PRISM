@@ -11,8 +11,10 @@ const GisMap = lazy(() => import("./GisMap"));
 export function IncidentMap(props: {
   markers: MapMarker[]; selected: string | null; onSelect: (id: string | null) => void;
   renderPopup: (id: string) => ReactNode; className?: string;
-  /** Driving route as [lat, lng] pairs. The map fits to it when it first appears. */
+  /** Driving route as [lat, lng] pairs. With a route, the camera frames it instead of the barangay. */
   route?: [number, number][] | undefined;
+  /** The route camera refits when this changes; null waits. Defaults to the route's end. */
+  frameKey?: string | null | undefined;
   showLegend?: boolean;
 }) {
   const [ready, setReady] = useState(false);
