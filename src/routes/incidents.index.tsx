@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useIncidents, getHousehold } from "@/lib/store";
 import { formatHazardsText, getIncidentHazards, hasDetectedHazard } from "@/lib/hazards";
@@ -65,15 +65,14 @@ function ActiveIncidents() {
         <Table sort={sort} onSort={onSort} head={[
           { key: "risk", label: "Risk", sortable: true }, { key: "id", label: "Incident ID", sortable: true }, { key: "addr", label: "Address" },
           { key: "owner", label: "Homeowner / Involved" }, { key: "hazard", label: "Detected Hazards", sortable: true }, { key: "status", label: "Status", sortable: true },
-          { key: "detected", label: "Detected", sortable: true }, { key: "alert", label: "Alert Status" }, { key: "a", label: "Action" }]}>
+          { key: "detected", label: "Detected", sortable: true }, { key: "alert", label: "Alert Status" }]}>
           {rows.map((i) => { const h = getHousehold(i.householdId)!; const hazards = getIncidentHazards(i); return (
-            <tr key={i.id} className={"cursor-pointer " + (sel === i.id ? "bg-accent/50" : i.riskLevel === "Critical" ? "bg-red-50/30 dark:bg-red-950/15" : i.riskLevel === "Warning" ? "bg-amber-50/20 dark:bg-amber-950/10" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}>
+            <tr key={i.id} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.click(); }} className={"cursor-pointer " + (sel === i.id ? "bg-accent/50" : i.riskLevel === "Critical" ? "bg-red-50/30 dark:bg-red-950/15" : i.riskLevel === "Warning" ? "bg-amber-50/20 dark:bg-amber-950/10" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}>
               <td><Status value={i.riskLevel} strong /></td><td className="whitespace-nowrap font-semibold text-foreground">{i.id}</td>
               <td>{h.address}, {h.barangay}</td><td>{h.homeownerName}</td><td><HazardList hazards={hazards} compact /></td><td>{i.responseStatus}</td>
               <td className="text-muted-foreground">{fmtTime(i.detectedAt)}</td><td><Status value={i.alertStatus} /></td>
-              <td><Link to="/incidents/$id" params={{ id: i.id }} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>View</Link></td>
             </tr>); })}
-          {rows.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-muted-foreground">No incidents match the filters.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-muted-foreground">No incidents match the filters.</td></tr>}
         </Table>
       </Panel>
       <DemoNote />

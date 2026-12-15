@@ -19,7 +19,7 @@ ALERT STATUS: Not Acknowledged, Acknowledged.
 
 DASHBOARD MODULES (left sidebar; on small screens open it with the menu button)
 - Dashboard: summary cards for Critical, Warning, Active Incidents and Offline Devices; live incident map; priority incident feed; active incident table.
-- Active Incidents: search by incident ID, address or homeowner; filter by risk, hazard, status and date; click a row to locate it on the map; "View" opens the detail page. The bell icon at the top right also opens this page.
+- Active Incidents: search by incident ID, address or homeowner; filter by risk, hazard, status and date; click a row to locate it on the map, then "View Incident" in the map popup opens the detail page. The bell icon at the top right also opens this page.
 - Incident detail: "Mark as Received", then "Mark as Responding", then "Mark as Resolved" or "Mark as False Alert" (with a confirmation). Shows sensor readings, household and accessibility information, the three nearest verified hydrants (straight-line distance) and any device power loss.
 - Map: households, incidents and fire hydrants within Barangay Commonwealth; search box; "Show households" and "Fire hydrants" checkboxes; "Reset view" and "Fit active incidents" buttons.
 - Incident History: resolved records with search, date, hazard, risk and outcome filters.

@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { MapPin, Pencil, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { meta } from "@/lib/meta";
 import { useHydrants, updateHydrant, deleteHydrant, hydrantTone } from "@/lib/store";
 import { isInScope, SCOPE_OUTSIDE_MESSAGE } from "@/lib/geo-scope";
@@ -16,6 +18,8 @@ export const Route = createFileRoute("/hydrants")({
 
 const OPS: HydrantOperationalStatus[] = ["Operational", "Non-Operational", "Unknown"];
 const COORD: CoordinateStatus[] = ["Verified", "Verification Required"];
+// Compact on desktop, 44px tall on touch screens.
+const actionCls = cn(btnCls, "h-11 gap-1 px-2.5 text-xs sm:h-8 [&_svg]:size-3.5");
 
 function HydrantsPage() {
   const all = useHydrants();
@@ -40,13 +44,13 @@ function HydrantsPage() {
       <Panel bodyClass="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-border bg-muted/50 text-left">
-            <tr>{["Hydrant ID", "Exact Location", "Operational Status", "Coordinates", "Recorded Pressure", "Recorded Flow Rate", "Remarks", "Actions"].map((l) => <th key={l} className="px-2.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-4 last:pr-4">{l}</th>)}</tr>
+            <tr>{["Hydrant ID", "Exact Location", "Operational Status", "Coordinates", "Recorded Pressure", "Recorded Flow Rate", "Remarks", "Actions"].map((l) => <th key={l} className="px-2.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-4 last:pr-4 last:text-right">{l}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-border">
             {pg.pageRows.map((h) => (
               <tr key={h.id} className="align-top transition-colors hover:bg-muted/40">
                 <td className="whitespace-nowrap py-3 pl-4 pr-2.5 font-semibold text-foreground">{h.id}</td>
-                <td className="px-2.5 py-3">{h.location}<div className="text-xs text-muted-foreground">{h.barangay}</div></td>
+                <td className="min-w-40 px-2.5 py-3">{h.location}<div className="text-xs text-muted-foreground">{h.barangay}</div></td>
                 <td className="px-2.5 py-3"><Status value={h.operationalStatus} tone={hydrantTone(h.operationalStatus)} strong={h.operationalStatus === "Non-Operational"} />
                   {h.recordedStatus !== h.operationalStatus && <div className="mt-1 text-xs text-muted-foreground">Recorded: {h.recordedStatus}</div>}</td>
                 <td className="px-2.5 py-3"><Status value={h.coordinateStatus} tone={h.coordinateStatus === "Verified" ? "normal" : "warning"} />
@@ -55,10 +59,21 @@ function HydrantsPage() {
                 <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">{h.recordedPressurePsi != null ? `${h.recordedPressurePsi} PSI` : "—"}</td>
                 <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">{h.recordedFlowGpm != null ? `${h.recordedFlowGpm} GPM` : "—"}</td>
                 <td className="max-w-48 px-2.5 py-3 text-xs text-muted-foreground">{h.remarks || "—"}</td>
-                <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-xs font-medium">
-                  {h.coordinateStatus === "Verified" && <Link to="/map" search={{ focus: h.id }} className="mr-2.5 text-primary hover:underline">Map</Link>}
-                  <button className="mr-2.5 text-primary hover:underline" onClick={() => setEdit(h)}>Edit</button>
-                  <button className="text-critical hover:underline" onClick={() => setDel(h)}>Delete</button>
+                <td className="py-2.5 pl-2.5 pr-4">
+                  {/* Right-aligned, so Edit and Delete line up on rows without a Map button. */}
+                  <div className="flex justify-end gap-2">
+                    {h.coordinateStatus === "Verified" && (
+                      <Link to="/map" search={{ focus: h.id }} className={actionCls} aria-label={`Show ${h.id} on the map`}>
+                        <MapPin aria-hidden="true" />Map
+                      </Link>
+                    )}
+                    <button type="button" className={actionCls} aria-label={`Edit ${h.id}`} onClick={() => setEdit(h)}>
+                      <Pencil aria-hidden="true" />Edit
+                    </button>
+                    <button type="button" className={cn(actionCls, "border-critical/40 text-critical hover:bg-critical-soft")} aria-label={`Delete ${h.id}`} onClick={() => setDel(h)}>
+                      <Trash2 aria-hidden="true" />Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
