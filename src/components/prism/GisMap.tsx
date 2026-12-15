@@ -71,7 +71,7 @@ function PrismMarker({ m, selected, onSelect, children }: { m: MapMarker; select
     <Marker ref={ref} position={[m.lat, m.lng]} icon={icon(m, selected)} title={m.label} alt={m.label}
       zIndexOffset={markerZIndex(m)}
       eventHandlers={{ click: () => onSelect(m.id), popupclose: () => { if (selected) onSelect(null); } }}>
-      <Popup minWidth={250} maxWidth={300}><div className="text-sm text-foreground">{children}</div></Popup>
+      <Popup minWidth={250} maxWidth={300} autoPanPaddingTopLeft={[16, 96]} autoPanPaddingBottomRight={[16, 16]}><div className="text-sm text-foreground">{children}</div></Popup>
     </Marker>
   );
 }
@@ -161,8 +161,9 @@ export default function GisMap({ markers, selected, onSelect, renderPopup, class
   // The substation and a responding vehicle are always drawn, even if a road leaves the barangay.
   const inQC = markers.filter((m) => m.kind === "station" || m.kind === "vehicle" || isInScope(m.lat, m.lng));
   const btn = "block h-8 w-full px-3 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50";
+  // The legend steps aside while a popup is open, so it never covers the popup's buttons.
   return (
-    <div ref={containerRef} className={"relative isolate flex flex-col " + (className ?? "")}>
+    <div ref={containerRef} className={"relative isolate flex flex-col [&:has(.leaflet-popup)>[data-map-overlay=legend]]:hidden " + (className ?? "")}>
       <MapContainer ref={mapRef} bounds={QC_BOUNDS} boundsOptions={{ padding: [24, 24] }} maxBounds={QC_MAX_BOUNDS} maxBoundsViscosity={1}
         minZoom={14} maxZoom={19} className="min-h-0 w-full flex-1 bg-map" scrollWheelZoom>
         <MapSizeSync containerRef={containerRef} />

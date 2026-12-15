@@ -49,7 +49,7 @@ function ActiveIncidents() {
       <PageHeader title="Active Incidents" sub={`${rows.length} incident(s) shown · select a row to locate it on the map`} />
       <div ref={mapRef}>
         <Panel title="Incident Locations">
-          <IncidentMap className="h-[340px]" selected={sel} onSelect={setSel}
+          <IncidentMap className="h-[520px] lg:h-[clamp(520px,70vh,640px)]" selected={sel} onSelect={setSel}
             markers={rows.map((i) => ({ id: i.id, lat: i.latitude, lng: i.longitude, tone: toneOf(i.riskLevel), kind: "incident" as const, label: `${i.id} (${i.riskLevel})` }))}
             renderPopup={(id) => { const inc = rows.find((r) => r.id === id); return inc ? <IncidentPopup i={inc} /> : null; }} />
         </Panel>
@@ -67,7 +67,7 @@ function ActiveIncidents() {
           { key: "owner", label: "Homeowner / Involved" }, { key: "hazard", label: "Detected Hazards", sortable: true }, { key: "status", label: "Status", sortable: true },
           { key: "detected", label: "Detected", sortable: true }, { key: "alert", label: "Alert Status" }]}>
           {rows.map((i) => { const h = getHousehold(i.householdId)!; const hazards = getIncidentHazards(i); return (
-            <tr key={i.id} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.click(); }} className={"cursor-pointer " + (sel === i.id ? "bg-accent/50" : i.riskLevel === "Critical" ? "bg-red-50/30 dark:bg-red-950/15" : i.riskLevel === "Warning" ? "bg-amber-50/20 dark:bg-amber-950/10" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}>
+            <tr key={i.id} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.click(); }} className={"cursor-pointer " + (sel === i.id ? "bg-accent/50" : i.riskLevel === "Critical" ? "bg-red-50/30 dark:bg-red-950/15" : i.riskLevel === "Warning" ? "bg-amber-50/20 dark:bg-amber-950/10" : "")} onClick={() => { setSel(i.id); mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>
               <td><Status value={i.riskLevel} strong /></td><td className="whitespace-nowrap font-semibold text-foreground">{i.id}</td>
               <td>{h.address}, {h.barangay}</td><td>{h.homeownerName}</td><td><HazardList hazards={hazards} compact /></td><td>{i.responseStatus}</td>
               <td className="text-muted-foreground">{fmtTime(i.detectedAt)}</td><td><Status value={i.alertStatus} /></td>
